@@ -11,6 +11,7 @@ import { otpRepository } from "../repositories/otp.repository";
 import { prisma } from "../lib/prisma";
 import { Role } from "../constants/admin.constants";
 import { AnalyticsRepository } from "../repositories/Analytics.repository";
+import { AnalyticsPeriod, PeriodRange, TopSellingsSortBy } from "../types/analytics.types";
 
 
 export interface admin {
@@ -131,6 +132,60 @@ function getDateRange(period: Period, startDate?: string, endDate?: string) {
   }
 
   return { start, end };
+}
+
+// ─── Helper: AnalyticsPeriod enum → { startDate, endDate, label } ──────────────
+function resolvePeriodToRange(period: AnalyticsPeriod): PeriodRange {
+  const now = new Date();
+  const todayEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999));
+  const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+
+  switch (period) {
+    case "today":
+      return { startDate: todayStart, endDate: todayEnd, label: "Today" };
+
+    case "yesterday": {
+      const ys = new Date(todayStart); ys.setUTCDate(ys.getUTCDate() - 1);
+      const ye = new Date(todayEnd);   ye.setUTCDate(ye.getUTCDate() - 1);
+      return { startDate: ys, endDate: ye, label: "Yesterday" };
+    }
+
+    case "this_week": {
+      const dow = now.getUTCDay() || 7; // Monday=1
+      const ws = new Date(todayStart); ws.setUTCDate(ws.getUTCDate() - dow + 1);
+      return { startDate: ws, endDate: todayEnd, label: "This Week" };
+    }
+
+    case "last_week": {
+      const dow = now.getUTCDay() || 7;
+      const thisMonday = new Date(todayStart); thisMonday.setUTCDate(thisMonday.getUTCDate() - dow + 1);
+      const lastMonday = new Date(thisMonday); lastMonday.setUTCDate(lastMonday.getUTCDate() - 7);
+      const lastSunday = new Date(thisMonday); lastSunday.setUTCDate(lastSunday.getUTCDate() - 1); lastSunday.setUTCHours(23, 59, 59, 999);
+      return { startDate: lastMonday, endDate: lastSunday, label: "Last Week" };
+    }
+
+    case "this_month": {
+      const ms = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+      return { startDate: ms, endDate: todayEnd, label: "This Month" };
+    }
+
+    case "last_month": {
+      const lmStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+      const lmEnd   = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0, 23, 59, 59, 999));
+      return { startDate: lmStart, endDate: lmEnd, label: "Last Month" };
+    }
+
+    case "this_year": {
+      const ys = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+      return { startDate: ys, endDate: todayEnd, label: `Year ${now.getUTCFullYear()}` };
+    }
+
+    case "all_time":
+    default: {
+      const allStart = new Date(Date.UTC(2020, 0, 1)); // store launch date — adjust as needed
+      return { startDate: allStart, endDate: todayEnd, label: "All Time" };
+    }
+  }
 }
 
 function getGranularity(start: Date, end: Date): Granularity {
@@ -321,6 +376,132 @@ export const adminService =  new AdminService()
       data: chartData,
     };
   }
+
+  // ─── Top Selling Products ────────────────────────────────────────────────
+  async getTopSellingProducts(query: {
+    period?: AnalyticsPeriod;
+    limit?: number;
+    sortBy?: TopSellingsSortBy;
+    startDate?: string;
+    endDate?: string;
+  }) {
+    // Resolve period → date range
+    let range: PeriodRange;
+    if (query.startDate && query.endDate) {
+      range = {
+        startDate: new Date(`${query.startDate}T00:00:00.000Z`),
+        endDate:   new Date(`${query.endDate}T23:59:59.999Z`),
+        label:     "Custom Range",
+      };
+    } else {
+      range = resolvePeriodToRange(query.period ?? "this_month");
+    }
+
+    const limit  = Math.min(Math.max(query.limit ?? 10, 1), 20);
+    const sortBy = query.sortBy ?? "revenue";
+
+    const products = await analyticsRepository.getTopSellingProducts({
+      startDate: range.startDate,
+      endDate:   range.endDate,
+      limit,
+      sortBy,
+    });
+
+    // Add rank
+    const ranked = products.map((p, i) => ({ rank: i + 1, ...p }));
+
+    return {
+      period: range.label,
+      sortBy,
+      limit,
+      total: ranked.length,
+      products: ranked,
+    };
+  }
+
+  // ─── Compare Two Periods ────────────────────────────────────────────────
+  async compareSalesPeriods(query: {
+    period1: AnalyticsPeriod;
+    period2: AnalyticsPeriod;
+  }) {
+    const range1 = resolvePeriodToRange(query.period1);
+    const range2 = resolvePeriodToRange(query.period2);
+
+    // Fetch both in parallel
+    const [data1, data2] = await Promise.all([
+      analyticsRepository.getPeriodRevenueSummary(range1),
+      analyticsRepository.getPeriodRevenueSummary(range2),
+    ]);
+
+    // Calculate growth %
+    const revenueGrowth = data2.totalRevenue === 0
+      ? null
+      : Number((((data1.totalRevenue - data2.totalRevenue) / data2.totalRevenue) * 100).toFixed(2));
+
+    const ordersGrowth = data2.orderCount === 0
+      ? null
+      : Number((((data1.orderCount - data2.orderCount) / data2.orderCount) * 100).toFixed(2));
+
+    return {
+      period1: {
+        label:         range1.label,
+        startDate:     range1.startDate,
+        endDate:       range1.endDate,
+        totalRevenue:  data1.totalRevenue,
+        orderCount:    data1.orderCount,
+        avgOrderValue: Number(data1.avgOrderValue.toFixed(2)),
+      },
+      period2: {
+        label:         range2.label,
+        startDate:     range2.startDate,
+        endDate:       range2.endDate,
+        totalRevenue:  data2.totalRevenue,
+        orderCount:    data2.orderCount,
+        avgOrderValue: Number(data2.avgOrderValue.toFixed(2)),
+      },
+      growth: {
+        revenueGrowthPercent: revenueGrowth,  // positive = period1 better
+        ordersGrowthPercent:  ordersGrowth,
+        revenueDiff:  Number((data1.totalRevenue - data2.totalRevenue).toFixed(2)),
+        ordersDiff:   data1.orderCount - data2.orderCount,
+      },
+    };
+  }
+
+  // ─── Category-wise Sales ────────────────────────────────────────────────
+  async getCategorySales(query: { period?: AnalyticsPeriod; startDate?: string; endDate?: string }) {
+    let range: PeriodRange;
+    if (query.startDate && query.endDate) {
+      range = {
+        startDate: new Date(`${query.startDate}T00:00:00.000Z`),
+        endDate:   new Date(`${query.endDate}T23:59:59.999Z`),
+        label:     "Custom Range",
+      };
+    } else {
+      range = resolvePeriodToRange(query.period ?? "this_month");
+    }
+
+    const categories = await analyticsRepository.getCategorySales({
+      startDate: range.startDate,
+      endDate:   range.endDate,
+    });
+
+    // Calculate total revenue for percentage share
+    const grandTotal = categories.reduce((sum, c) => sum + c.totalRevenue, 0);
+
+    const withShare = categories.map((c) => ({
+      ...c,
+      revenueShare: grandTotal > 0
+        ? Number(((c.totalRevenue / grandTotal) * 100).toFixed(2))
+        : 0,
+    }));
+
+    return {
+      period:     range.label,
+      grandTotal: Number(grandTotal.toFixed(2)),
+      categories: withShare,
+    };
+  }
 }
 
-export const analyticsService =  new AnalyticsService()
+export const analyticsService = new AnalyticsService();
