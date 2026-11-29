@@ -15,14 +15,11 @@ export default function ActivityTimeline({
   showSection = false,
 }: ActivityTimelineProps) {
   return (
-    <div className="relative  rounded-xl p-4">
+    <div className="relative rounded-xl p-2 sm:p-4">
+      {/* Timeline vertical line — adjusted for mobile icon size */}
+      <div className="absolute left-5 top-0 bottom-0 w-px bg-border sm:left-8" />
 
-      {/* Timeline */}
-
-      <div className="absolute left-8 top-0 bottom-0 w-px bg-border" />
-
-      <div className="space-y-2 w-100%">
-
+      <div className="space-y-1.5 sm:space-y-2">
         {activities.map((activity) => (
           <ActivityItem
             key={activity.id}
@@ -30,9 +27,7 @@ export default function ActivityTimeline({
             showSection={showSection}
           />
         ))}
-
       </div>
-
     </div>
   );
 }

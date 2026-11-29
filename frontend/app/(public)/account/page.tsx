@@ -40,6 +40,7 @@ const columns: ColumnConfig<AccountOrder>[] = [
   },
   {
     header: "Items",
+    hideOnMobile: true,
     cell: (order) => {
       const firstItems = order.items.slice(0, 2);
       return (
@@ -66,6 +67,7 @@ const columns: ColumnConfig<AccountOrder>[] = [
   },
   {
     header: "Payment",
+    hideOnMobile: true,
     cell: (order) => (
       <Badge variant={order.paymentStatus === "PAID" ? "default" : "outline"}>
         {order.paymentStatus.replaceAll("_", " ")}
@@ -169,37 +171,37 @@ export default function AccountPage() {
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
           <Card>
-            <CardContent className="flex items-center gap-3 p-5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-sky-100 text-sky-700">
-                <Box className="size-5" aria-hidden="true" />
+            <CardContent className="flex items-center gap-2 p-3 sm:gap-3 sm:p-5">
+              <span className="hidden xs:flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-md bg-sky-100 text-sky-700">
+                <Box className="size-4 sm:size-5" aria-hidden="true" />
               </span>
-              <div>
-                <p className="text-xs text-muted-foreground">Total orders</p>
-                <p className="text-xl font-semibold">{orders.length}</p>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground truncate">Orders</p>
+                <p className="text-lg sm:text-xl font-semibold">{orders.length}</p>
               </div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="flex items-center gap-3 p-5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
-                <PackageCheck className="size-5" aria-hidden="true" />
+            <CardContent className="flex items-center gap-2 p-3 sm:gap-3 sm:p-5">
+              <span className="hidden xs:flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
+                <PackageCheck className="size-4 sm:size-5" aria-hidden="true" />
               </span>
-              <div>
-                <p className="text-xs text-muted-foreground">Delivered</p>
-                <p className="text-xl font-semibold">{deliveredOrders}</p>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground truncate">Delivered</p>
+                <p className="text-lg sm:text-xl font-semibold">{deliveredOrders}</p>
               </div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="flex items-center gap-3 p-5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-700">
-                <Clock3 className="size-5" aria-hidden="true" />
+            <CardContent className="flex items-center gap-2 p-3 sm:gap-3 sm:p-5">
+              <span className="hidden xs:flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-700">
+                <Clock3 className="size-4 sm:size-5" aria-hidden="true" />
               </span>
-              <div>
-                <p className="text-xs text-muted-foreground">Paid total</p>
-                <p className="text-lg font-semibold">{formatPrice(paidTotal)}</p>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground truncate">Paid</p>
+                <p className="text-sm sm:text-lg font-semibold truncate">{formatPrice(paidTotal)}</p>
               </div>
             </CardContent>
           </Card>
@@ -220,7 +222,31 @@ export default function AccountPage() {
             Could not load your orders. Refresh the page to try again.
           </div>
         ) : orders.length ? (
-          <DataTable data={orders} columns={columns} getRowId={(order) => order.id} scrollable />
+          <>
+            {/* Mobile: compact card list */}
+            <div className="md:hidden rounded-md border bg-white shadow-sm divide-y overflow-hidden">
+              {orders.map((order: AccountOrder) => (
+                <div key={order.id} className="flex items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{order.orderNumber}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(order.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <Badge variant={statusVariant(order.currentStatus)} className="shrink-0 text-xs">
+                    {order.currentStatus.replaceAll("_", " ")}
+                  </Badge>
+                  <span className="shrink-0 text-sm font-semibold whitespace-nowrap">
+                    {formatPrice(order.total)}
+                  </span>
+                </div>
+              ))}
+            </div>
+            {/* Desktop: full table */}
+            <div className="hidden md:block">
+              <DataTable data={orders} columns={columns} getRowId={(order) => order.id} scrollable />
+            </div>
+          </>
         ) : (
           <Card>
             <CardContent className="flex flex-col items-center gap-3 p-10 text-center">

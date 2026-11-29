@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { useAddToCart } from "@/hooks/mutations/usecart";
+import { useCart } from "@/hooks/queries/cart";
+import { useStore } from "@/store/useStore";
 
 type ProductActionsProps = {
   productId: string;
@@ -24,6 +26,12 @@ export default function ProductActions({
   const router = useRouter();
 
   const { mutate: addToCart, isPending } = useAddToCart();
+  const { data: cartData } = useCart();
+  const setCartOpen = useStore((s: any) => s.setCartOpen);
+
+  // Check karo ki product pehle se cart mein hai ya nahi
+  const isInCart =
+    cartData?.items?.some((item: any) => item.product?.id === productId) ?? false;
 
   const handleAddToCart = () => {
     if (disabled || isPending) return;
@@ -37,14 +45,18 @@ export default function ProductActions({
   const handleBuyNow = () => {
     if (disabled || isPending) return;
 
+    // Agar product already cart mein hai to seedha cart open karo
+    if (isInCart) {
+      setCartOpen(true);
+      return;
+    }
+
+    // Warna pehle cart mein add karo, phir cart open karo
     addToCart(
-      {
-        productId,
-        quantity,
-      },
+      { productId, quantity },
       {
         onSuccess: () => {
-          router.push("/");
+          setCartOpen(true);
         },
       }
     );
@@ -66,7 +78,7 @@ export default function ProductActions({
         onClick={handleAddToCart}
         className="h-12 min-w-0 flex-1 px-2 text-xs sm:h-14 sm:px-4 sm:text-sm"
       >
-        {isPending ? (
+        {isPending && !isInCart ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             Adding...
@@ -89,7 +101,7 @@ export default function ProductActions({
         className="h-12 min-w-0 flex-1 px-2 text-xs sm:h-14 sm:px-4 sm:text-sm"
       >
         <CreditCard className="mr-2 h-4 w-4" />
-        Buy Now
+        {isInCart ? "View Cart" : "Buy Now"}
       </Button>
     </div>
   );

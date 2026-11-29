@@ -43,6 +43,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
+import { FaRobot } from "react-icons/fa6"
 
 export function AppSidebar() {
   const pathname = usePathname()
@@ -60,6 +61,7 @@ export function AppSidebar() {
       group: "Overview",
       items: [
         { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+        { title: "Ai assistent", href: "/dashboard/assistent", icon: FaRobot },
       ]
     },
     {

@@ -64,23 +64,22 @@ export function RecentActivity({ activities, isLoading = false, hasError = false
   });
 
   return (
-    <section className="space-y-3 p-2 rounded-xl">
+    <section className="space-y-2 p-2 rounded-xl sm:space-y-3">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">
+          <h2 className="text-base font-semibold tracking-tight sm:text-xl">
             Recent Activity
           </h2>
-
-          <p className="text-[12px] text-muted-foreground">
+          <p className="hidden text-[12px] text-muted-foreground sm:block">
             Latest admin actions across your store.
           </p>
         </div>
 
         <Button variant="ghost" size="sm" asChild>
-          <Link href="/" className="flex items-center gap-1">
+          <Link href="/" className="flex items-center gap-1 text-xs sm:text-sm">
             View All
-            <ArrowRight className="ml-2 h-4 w-4" />
+            <ArrowRight className="ml-1 h-3 w-3 sm:ml-2 sm:h-4 sm:w-4" />
           </Link>
         </Button>
       </div>

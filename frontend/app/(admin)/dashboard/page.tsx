@@ -139,7 +139,7 @@ function Page() {
           )}
         </KPIGrid>
 
-        <div className="mt-3 w-full min-w-0">
+        <div className="mt-3 bg-green-600 w-full min-w-0">
           <AnalyticsCard />
         </div>
 

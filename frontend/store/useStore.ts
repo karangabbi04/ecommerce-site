@@ -12,6 +12,9 @@ export const useStore = create(
         set((state: any) => ({
           cart: [...state.cart, item],
         })),
+
+      cartOpen: false,
+      setCartOpen: (open: boolean) => set({ cartOpen: open }),
     }),
     {
       name: "app-storage",

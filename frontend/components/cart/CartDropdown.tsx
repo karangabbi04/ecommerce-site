@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import CartButton from "./CartButton";
 import MiniCartContent from "./miniCartContent";
@@ -8,6 +8,7 @@ import MiniCartContent from "./miniCartContent";
 import { useCart } from "@/hooks/queries/cart";
 
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useStore } from "@/store/useStore";
 
 import {
   Popover,
@@ -22,13 +23,14 @@ import {
 } from "@/components/ui/sheet";
 
 export default function CartDropdown() {
-  const [open, setOpen] = useState(false);
+  const cartOpen = useStore((s: any) => s.cartOpen);
+  const setCartOpen = useStore((s: any) => s.setCartOpen);
 
   useEffect(() => {
     try {
       if (sessionStorage.getItem("open-cart-after-checkout-expiry") === "true") {
         sessionStorage.removeItem("open-cart-after-checkout-expiry");
-        setOpen(true);
+        setCartOpen(true);
       }
     } catch {
       // The cart remains available through its button if storage is unavailable.
@@ -43,7 +45,7 @@ export default function CartDropdown() {
 
   if (isDesktop) {
     return (
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={cartOpen} onOpenChange={setCartOpen}>
         <PopoverTrigger asChild>
           <div>
             <CartButton totalItems={totalItems} />
@@ -62,7 +64,7 @@ export default function CartDropdown() {
   }
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={cartOpen} onOpenChange={setCartOpen}>
       <SheetTrigger asChild>
     
          <div>

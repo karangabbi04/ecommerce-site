@@ -6,9 +6,9 @@ export const queryClient =
       queries: {
         retry: 2,
 
-        staleTime: 1000 * 60 * 5,
+        // staleTime: 1000 * 60 * 5,
 
-        gcTime: 1000 * 60 * 10,
+        // gcTime: 1000 * 60 * 10,
 
         refetchOnWindowFocus: false,
 
