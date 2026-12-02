@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import {
   Menu,
   MapPin,
   LogIn,
+  LogOut,
   UserRound,
   Package,
   Phone,
@@ -23,6 +26,8 @@ import {
 } from "@/components/ui/sheet";
 
 import { useAuthStore } from "@/store/auth.store";
+import { useAccountProfile } from "@/hooks/queries/use-account-dashboard";
+import { accountService } from "@/services/account.service";
 import type { Route } from "next";
 
 const links = [
@@ -46,7 +51,24 @@ const links = [
 export default function MobileMenu() {
   const [open, setOpen] = useState(false);
 
-  const user = useAuthStore((state) => state.user);
+  const storedUser = useAuthStore((state) => state.user);
+  const clearUser = useAuthStore((state) => state.logoutUser);
+  const profileQuery = useAccountProfile(open);
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const user = profileQuery.data
+    ? { ...profileQuery.data, name: profileQuery.data.name ?? "Customer" }
+    : storedUser;
+  const logoutMutation = useMutation({
+    mutationFn: accountService.logout,
+    onSuccess: () => {
+      clearUser();
+      queryClient.removeQueries({ queryKey: ["account"] });
+      setOpen(false);
+      router.replace("/auth/login" as Route);
+      router.refresh();
+    },
+  });
   const initials = user?.name
     ?.split(/\s+/)
     .filter(Boolean)
@@ -124,19 +146,39 @@ export default function MobileMenu() {
           <div className="border-t pt-6">
 
             {user ? (
-              <Link
-                href={"/account" as Route}
-                onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-3 rounded-md border bg-muted/40 p-3 transition-colors hover:bg-muted"
-              >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                  {initials || <UserRound className="size-4" aria-hidden="true" />}
-                </span>
-                <span className="min-w-0 text-left">
-                  <span className="block truncate text-sm font-medium">{user.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
-                </span>
-              </Link>
+              <div className="space-y-2">
+                <Link
+                  href={"/account" as Route}
+                  onClick={() => setOpen(false)}
+                  className="flex w-full items-center gap-3 rounded-md border bg-muted/40 p-3 transition-colors hover:bg-muted"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                    {initials || <UserRound className="size-4" aria-hidden="true" />}
+                  </span>
+                  <span className="min-w-0 text-left">
+                    <span className="block truncate text-sm font-medium">{user.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+                  </span>
+                </Link>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  disabled={logoutMutation.isPending}
+                  onClick={() => logoutMutation.mutate()}
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  {logoutMutation.isPending ? "Logging out..." : "Logout"}
+                </Button>
+                {logoutMutation.isError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    Could not log out. Please try again.
+                  </p>
+                )}
+              </div>
+            ) : profileQuery.isLoading ? (
+              <Button variant="outline" className="w-full justify-start" disabled>
+                Checking account...
+              </Button>
             ) : (
               <Button asChild className="w-full justify-start">
                 <Link href="/auth/login" onClick={() => setOpen(false)}>
