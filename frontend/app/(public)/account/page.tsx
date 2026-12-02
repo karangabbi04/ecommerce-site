@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, Box, Clock3, PackageCheck, ShoppingBag, UserRound } from "lucide-react";
+import Image from "next/image";
+import { BadgeCheck, Box, Clock3, Package, PackageCheck, ShoppingBag, UserRound } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,18 @@ function statusVariant(status: string): "default" | "secondary" | "destructive" 
   return "secondary";
 }
 
+function OrderItemThumbnail({ src, name }: { src?: string; name: string }) {
+  return (
+    <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
+      {src ? (
+        <Image src={src} alt={name} fill sizes="40px" className="object-cover" />
+      ) : (
+        <Package className="size-5 text-muted-foreground" aria-hidden="true" />
+      )}
+    </div>
+  );
+}
+
 const columns: ColumnConfig<AccountOrder>[] = [
   {
     header: "Order",
@@ -46,9 +59,15 @@ const columns: ColumnConfig<AccountOrder>[] = [
       return (
         <div className="max-w-64 space-y-1">
           {firstItems.map((item, index) => (
-            <p key={`${item.productName}-${index}`} className="truncate text-sm">
-              {item.productName} <span className="text-muted-foreground">× {item.quantity}</span>
-            </p>
+            <div key={`${item.productName}-${index}`} className="flex items-center gap-2">
+              <OrderItemThumbnail
+                src={item.product.images[0]?.url}
+                name={item.productName}
+              />
+              <p className="truncate text-sm">
+                {item.productName} <span className="text-muted-foreground">× {item.quantity}</span>
+              </p>
+            </div>
           ))}
           {order.items.length > 2 && (
             <p className="text-xs text-muted-foreground">+{order.items.length - 2} more items</p>
@@ -87,7 +106,7 @@ export default function AccountPage() {
   const deliveredOrders = orders.filter((order: { currentStatus: string; }) => order.currentStatus === "DELIVERED").length;
   const paidTotal = orders
     .filter((order: { paymentStatus: string; }) => order.paymentStatus === "PAID")
-    .reduce((total: number, order: { total: any; }) => total + Number(order.total), 0);
+    .reduce((total: number, order: { total: number | string; }) => total + Number(order.total), 0);
   const displayName = profileQuery.data?.name || "Customer";
   const initials = displayName
     .split(/\s+/)
@@ -171,37 +190,37 @@ export default function AccountPage() {
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <Card>
-            <CardContent className="flex items-center gap-2 p-3 sm:gap-3 sm:p-5">
-              <span className="hidden xs:flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-md bg-sky-100 text-sky-700">
-                <Box className="size-4 sm:size-5" aria-hidden="true" />
+            <CardContent className="flex items-center gap-2 p-2 sm:gap-2.5 sm:p-3">
+              <span className="hidden xs:flex size-7 sm:size-8 shrink-0 items-center justify-center rounded-md bg-sky-100 text-sky-700">
+                <Box className="size-3.5 sm:size-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground truncate">Orders</p>
-                <p className="text-lg sm:text-xl font-semibold">{orders.length}</p>
+                <p className="truncate text-[11px] leading-tight text-muted-foreground sm:text-xs">Orders</p>
+                <p className="text-base leading-tight font-semibold sm:text-lg">{orders.length}</p>
               </div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="flex items-center gap-2 p-3 sm:gap-3 sm:p-5">
-              <span className="hidden xs:flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
-                <PackageCheck className="size-4 sm:size-5" aria-hidden="true" />
+            <CardContent className="flex items-center gap-2 p-2 sm:gap-2.5 sm:p-3">
+              <span className="hidden xs:flex size-7 sm:size-8 shrink-0 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
+                <PackageCheck className="size-3.5 sm:size-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground truncate">Delivered</p>
-                <p className="text-lg sm:text-xl font-semibold">{deliveredOrders}</p>
+                <p className="truncate text-[11px] leading-tight text-muted-foreground sm:text-xs">Delivered</p>
+                <p className="text-base leading-tight font-semibold sm:text-lg">{deliveredOrders}</p>
               </div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="flex items-center gap-2 p-3 sm:gap-3 sm:p-5">
-              <span className="hidden xs:flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-700">
-                <Clock3 className="size-4 sm:size-5" aria-hidden="true" />
+            <CardContent className="flex items-center gap-2 p-2 sm:gap-2.5 sm:p-3">
+              <span className="hidden xs:flex size-7 sm:size-8 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-700">
+                <Clock3 className="size-3.5 sm:size-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground truncate">Paid</p>
-                <p className="text-sm sm:text-lg font-semibold truncate">{formatPrice(paidTotal)}</p>
+                <p className="truncate text-[11px] leading-tight text-muted-foreground sm:text-xs">Paid</p>
+                <p className="truncate text-xs leading-tight font-semibold sm:text-base">{formatPrice(paidTotal)}</p>
               </div>
             </CardContent>
           </Card>
@@ -227,11 +246,20 @@ export default function AccountPage() {
             <div className="md:hidden rounded-md border bg-white shadow-sm divide-y overflow-hidden">
               {orders.map((order: AccountOrder) => (
                 <div key={order.id} className="flex items-center gap-3 px-4 py-3">
+                  <OrderItemThumbnail
+                    src={order.items[0]?.product.images[0]?.url}
+                    name={order.items[0]?.productName ?? "Order item"}
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{order.orderNumber}</p>
                     <p className="text-xs text-muted-foreground">
                       {new Date(order.createdAt).toLocaleDateString()}
                     </p>
+                    {order.items[0] && (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {order.items[0].productName} × {order.items[0].quantity}
+                      </p>
+                    )}
                   </div>
                   <Badge variant={statusVariant(order.currentStatus)} className="shrink-0 text-xs">
                     {order.currentStatus.replaceAll("_", " ")}
