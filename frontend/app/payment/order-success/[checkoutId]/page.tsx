@@ -1,133 +1,89 @@
 "use client";
 
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, Package, Truck, Download, ArrowRight } from "lucide-react";
-import Confetti from "react-confetti";
-import {useOrderByRazorPay} from "@/hooks/queries/use-orders";
-import { useEffect, useState } from "react";
-import SuccessHero from "@/components/order-success/SuccessHero";
-
-import OrderSuccessPageComponent from "@/components/order-success/temp";
-import OrderInfoCard from "@/components/order-success/OrderInfoCard";
+import { useParams, useRouter } from "next/navigation";
+import { useOrderByRazorPay } from "@/hooks/queries/use-orders";
+import OrderSuccessPage from "@/components/order-success/temp";
+import { motion } from "framer-motion";
+import { Loader2, AlertCircle, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { Route } from "next";
 
 export default function OrderSuccessPageRoute() {
+  const params = useParams();
+  const router = useRouter();
 
-//   // const orderDetails = useOrderByRazorPay();
+  // URL mein razorpayOrderId pass hota hai payment page se
+  const razorpayOrderId = params.checkoutId as string;
 
+  const { data, isLoading, isError, refetch } = useOrderByRazorPay(razorpayOrderId);
 
-//   const params = useParams();
-//   const [orderData, setOrderData] = useState<any>(null);
+  // ── Loading State ──────────────────────────────────────────────────────────
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gradient-to-br from-green-50 via-white to-blue-50">
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+        >
+          <Loader2 className="h-12 w-12 text-green-500" />
+        </motion.div>
+        <p className="text-lg font-medium text-gray-600">Fetching your order details…</p>
+      </div>
+    );
+  }
 
-//   const razorpayOrderId = params.checkoutId as string;
-//     console.log(razorpayOrderId)
+  // ── Error State ────────────────────────────────────────────────────────────
+  if (isError || !data) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-gradient-to-br from-red-50 via-white to-orange-50 px-4">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <AlertCircle className="h-14 w-14 text-red-400" />
+          <h2 className="text-2xl font-bold text-gray-800">Could not load order</h2>
+          <p className="max-w-sm text-gray-500">
+            We couldn't fetch your order details. Your payment was still successful — please
+            check your email for confirmation.
+          </p>
+        </div>
+        <div className="flex gap-3">
+          <Button onClick={() => refetch()} variant="outline" className="gap-2">
+            <RefreshCw className="h-4 w-4" />
+            Try Again
+          </Button>
+          <Button onClick={() => router.push("/" as Route)}>Go to Home</Button>
+        </div>
+      </div>
+    );
+  }
 
-//   // const orderId = searchParams.get("orderId") || "ORD-20260625-1234";
+  // ── Map backend response → component props ─────────────────────────────────
+  // Backend shape:
+  // data = {
+  //   razorpayOrderId, amount, createdAt,
+  //   order: { id, orderNumber, total, subtotal, tax, shipping, discount,
+  //             currentStatus, paymentStatus, createdAt,
+  //             items: [{ id, productName, quantity, unitPrice, totalPrice,
+  //                        productId, product: { images: [{ url }] } }] }
+  // }
 
-//   const [showConfetti, setShowConfetti] = useState(true);
-//   const [windowSize, setWindowSize] = useState({
-//     width: 0,
-//     height: 0,
-//   });
+  const order = data.order;
 
-//     const response = useOrderByRazorPay(razorpayOrderId);
-//     console.log(response.data)
+  const products = order.items.map((item: any) => ({
+    id:       item.id,
+    name:     item.productName,
+    image:    item.product?.images?.[0]?.url ?? "/placeholder-product.png",
+    quantity: item.quantity,
+    price:    Number(item.unitPrice),
+  }));
 
-//   useEffect(() => {
-//     setWindowSize({
-//       width: window.innerWidth,
-//       height: window.innerHeight,
-//     });
-
-//     const timer = setTimeout(() => {
-//       setShowConfetti(false);
-//     }, 5000);
-
-//     return () => clearTimeout(timer);
-//   }, []);
-
-//   const products = [
-//     {
-//       id: 1,
-//       name: "Nike Air Max",
-//       image:
-//         "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300",
-//       qty: 1,
-//       price: 4999,
-//     },
-//     {
-//       id: 2,
-//       name: "Sports T-Shirt",
-//       image:
-//         "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=300",
-//       qty: 2,
-//       price: 999,
-//     },
-//   ];
-
-//   const subtotal = 6997;
-//   const gst = 1259;
-//   const shipping = 0;
-//   const total = subtotal + gst + shipping;
-
-//   const deliveryDate = new Date();
-//   deliveryDate.setDate(deliveryDate.getDate() + 4);
-
-//   return (
-//     <>
-
-//     <section>
-//       <SuccessHero
-//       orderId={response.data?.order.orderNumber}
-//       onContinueShopping={()=>{
-
-//       }}
-//       onViewOrders={()=>{
-
-//       }}
-      
-//       />
-//     </section>
-//     <OrderInfoCard
-//     paymentId={response.data?.paymentId}
-//     amount={response.data?.amount}
-//     estimatedDelivery={deliveryDate.toDateString()}
-//     />
-
-
-
-
-//     </>
-//   );
-// }
-
-// app/orders/success/page.tsx
-return (
-
-  // app/orders/success/page.tsx
-<OrderSuccessPageComponent
-  orderId="ORD-2024-001234"
-  paymentId="pay_1234567890"
-  amount={2499}
-  products={[
-    {
-      id: "1",
-      name: "Premium Wireless Headphones",
-      image: "/products/headphones.jpg",
-      quantity: 1,
-      price: 1999,
-    },
-    {
-      id: "2",
-      name: "Phone Case - Clear",
-      image: "/products/case.jpg",
-      quantity: 2,
-      price: 250,
-    },
-  ]}
-  orderDate="2024-01-15T10:30:00Z"
-/>
-)
-
+  return (
+    <OrderSuccessPage
+      orderId={order.orderNumber}
+      paymentId={data.razorpayOrderId ?? razorpayOrderId}
+      amount={Number(order.total)}
+      products={products}
+      orderDate={order.createdAt}
+      customerEmail={order.customerEmail ?? undefined}
+      customerName={order.customerName ?? undefined}
+    />
+  );
 }
-
-

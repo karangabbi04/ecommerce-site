@@ -72,7 +72,7 @@ export default function OrderSummary({
           </span>
         </div>
 
-        {discount !== undefined && (
+        {discount !== undefined && Number.isFinite(discount) && discount > 0 && (
           <div className="flex justify-between text-sm sm:text-base">
             <span className="text-zinc-600">Discount</span>
             <span className="font-medium text-green-600">

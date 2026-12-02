@@ -22,8 +22,14 @@ import CurrentLocationButton from "./CurrentLocationButton";
 import CityAutocompleteField from "./CityAutocompleteField";
 import { OtpPayload } from "@/services/otp.service";
 interface AddressFormProps {
-  onSubmit: (data: CheckoutFormValues) => Promise<boolean> | boolean;
+  onSubmit: (
+    data: CheckoutFormValues,
+    savedAddressUnchanged: boolean,
+  ) => Promise<boolean> | boolean;
+  onContinueSavedAddress: () => void;
   draftKey: string;
+  initialValues?: Partial<CheckoutFormValues>;
+  hasSavedAddress?: boolean;
   isSubmitting?: boolean;
   onSendOtp:(email:string) => void;
   otpSent: boolean
@@ -32,7 +38,10 @@ interface AddressFormProps {
 
 export default function AddressForm({
   onSubmit,
+  onContinueSavedAddress,
   draftKey,
+  initialValues,
+  hasSavedAddress = false,
   isSubmitting = false,
   onSendOtp,
   otpSent,
@@ -58,18 +67,26 @@ export default function AddressForm({
   });
 
   useEffect(() => {
-    try {
-      const savedDraft = sessionStorage.getItem(draftKey);
-      if (savedDraft) {
-        const values = JSON.parse(savedDraft) as Partial<CheckoutFormValues>;
-        form.reset({
-          ...form.getValues(),
-          ...values,
-          otp: "",
-        });
+    if (initialValues) {
+      form.reset({
+        ...form.getValues(),
+        ...initialValues,
+        otp: "",
+      });
+    } else {
+      try {
+        const savedDraft = sessionStorage.getItem(draftKey);
+        if (savedDraft) {
+          const values = JSON.parse(savedDraft) as Partial<CheckoutFormValues>;
+          form.reset({
+            ...form.getValues(),
+            ...values,
+            otp: "",
+          });
+        }
+      } catch {
+        sessionStorage.removeItem(draftKey);
       }
-    } catch {
-      sessionStorage.removeItem(draftKey);
     }
 
     const subscription = form.watch((values) => {
@@ -95,11 +112,13 @@ export default function AddressForm({
     });
 
     return () => subscription.unsubscribe();
-  }, [draftKey, form]);
+  }, [draftKey, form, initialValues]);
 
   const handleFormSubmit = async (data: CheckoutFormValues) => {
     try {
-      const completed = await onSubmit(data);
+      const savedAddressUnchanged =
+        hasSavedAddress && !form.formState.isDirty;
+      const completed = await onSubmit(data, savedAddressUnchanged);
       if (completed) {
         sessionStorage.removeItem(draftKey);
       }
@@ -118,6 +137,9 @@ export default function AddressForm({
       form.setFocus("otp");
     }
   };
+
+  const canContinueSavedAddress =
+    hasSavedAddress && !form.formState.isDirty;
 
   return (
     <Form {...form}>
@@ -361,13 +383,20 @@ export default function AddressForm({
         </div>
 
         <Button
-          type="submit"
+          type={canContinueSavedAddress ? "button" : "submit"}
+          onClick={
+            canContinueSavedAddress
+              ? onContinueSavedAddress
+              : undefined
+          }
           className="mt-4 h-10 w-full text-sm sm:mt-6 sm:h-11 sm:text-base"
           disabled={isSubmitting}
         >
           {isSubmitting
             ? "Saving..."
-            : "Save & Continue"}
+            : canContinueSavedAddress
+              ? "Continue with this address"
+              : "Save & Continue"}
         </Button>
       </form>
     </Form>

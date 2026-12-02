@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -67,16 +67,45 @@ function CheckoutExpiryTimer({
   );
 }
 
+function getDiscountAmount(value: unknown): number | undefined {
+  if (value === null || value === undefined || value === "") return undefined;
+
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : undefined;
+}
+
 export default function CheckoutPage() {
 
   const router = useRouter()
   const checkout = useCheckout();
+  const checkoutData = checkout.data;
+  const checkoutAddressValues = useMemo<CheckoutFormValues | undefined>(() => {
+    const address = checkoutData?.address;
+    if (!address) return undefined;
+
+    return {
+      fullName: address.fullName,
+      phone: address.phone,
+      addressLine1: address.addressLine1,
+      landmark: address.landmark ?? "",
+      city: address.city,
+      state: address.state,
+      pincode: address.postalCode,
+      latitude: address.latitude ?? undefined,
+      longitude: address.longitude ?? undefined,
+      email: address.email,
+      otp: "",
+    };
+  }, [checkoutData?.address]);
+  const [locallySavedAddress, setLocallySavedAddress] =
+    useState<CheckoutFormValues>();
+  const savedAddressValues = locallySavedAddress ?? checkoutAddressValues;
   const sendOtp = sendAddressOtp()
   const applyCoupon=useapplyCoupon()
   const removeCoupon = useRemoveCoupon();
   const [appliedCouponData, setAppliedCouponData] = useState<any>(null);
-  const[checkoutId,setcheckoutid]=useState(" ")
-  const[addressId,setaddressId]=useState(" ")
+  const[checkoutId,setcheckoutid]=useState("")
+  const[addressId,setaddressId]=useState("")
   const createAddressMutation = useCreateAddress();
   const AttechAddressMutation = useAttechAddress();
   const [otpSent, setOtpSent] = useState(false);
@@ -147,12 +176,17 @@ const handelOtpSend = async (email:string )=>{
     resolver: zodResolver(checkoutAddressSchema),
   });
 
+  const handleContinueWithSavedAddress = () => {
+    if (!checkoutId || !addressId) return;
+    router.push(`/payment/${checkoutId}` as any);
+  };
 
   const checkoutsession = async()=>{
      if (!id) return;
      const res = await checkout.mutateAsync();
 
-     setcheckoutid(res.id)
+     setcheckoutid(res.id);
+     setaddressId(res.addressId ?? "");
     
   }
 
@@ -165,11 +199,17 @@ const handelOtpSend = async (email:string )=>{
 
 
 
-  if ( !checkoutId || !addressId) {
-  throw new Error("id or addressId missing");
-}
+  const handleAddressSubmit = async (
+    data: CheckoutFormValues,
+    savedAddressUnchanged: boolean,
+  ): Promise<boolean> => {
+    if (!checkoutId) return false;
 
-  const handleAddressSubmit = async (data:CheckoutFormValues): Promise<boolean> => {
+    if (addressId && savedAddressValues && savedAddressUnchanged) {
+      router.push(`/payment/${checkoutId}` as any);
+      return true;
+    }
+
     const payload = {
       fullName: data.fullName,
       phone: data.phone,
@@ -205,6 +245,8 @@ const handelOtpSend = async (email:string )=>{
           if(attechRes.success){
             console.log("adddress atteched ",attechRes)
 
+             setLocallySavedAddress({ ...data, otp: "" });
+             setaddressId(newAddressId);
              router.push(`/payment/${checkoutId}` as any)
              return true;
           }
@@ -213,7 +255,9 @@ const handelOtpSend = async (email:string )=>{
     return false;
   };
 
-  const checkoutData = checkout.data;
+  const discountAmount = getDiscountAmount(
+    appliedCouponData?.discountAmount ?? checkoutData?.discountAmount,
+  );
 
   return (
     <main className="min-h-screen bg-zinc-100">
@@ -237,8 +281,16 @@ const handelOtpSend = async (email:string )=>{
           <div className="order-2 space-y-6 lg:order-1 lg:col-span-2">
             <AddressForm
               onSubmit={handleAddressSubmit}
+              onContinueSavedAddress={handleContinueWithSavedAddress}
               draftKey={`checkout-address-draft:${checkoutRouteId ?? "current"}`}
-              isSubmitting={createAddressMutation.isPending}
+              initialValues={savedAddressValues}
+              hasSavedAddress={Boolean(addressId && savedAddressValues)}
+              isSubmitting={
+                checkout.isPending ||
+                !checkoutId ||
+                createAddressMutation.isPending ||
+                AttechAddressMutation.isPending
+              }
               onSendOtp={handelOtpSend}
              otpSent={otpSent}
               sendingOtp={sendingOtp}
@@ -255,11 +307,7 @@ const handelOtpSend = async (email:string )=>{
             <OrderSummary
               itemsCount={checkoutData?.items?.length ?? 0}
               subtotal={Number(appliedCouponData?.subtotal ?? checkoutData?.subtotal ?? 0)}
-              discount={
-                appliedCouponData
-                  ? Number(appliedCouponData.discountAmount ?? 0)
-                  : undefined
-              }
+              discount={discountAmount}
               tax={Number(appliedCouponData?.tax ?? checkoutData?.tax ?? 0)}
               shipping={appliedCouponData?.shipping ?? checkoutData?.shipping ?? "Free"}
               total={Number(appliedCouponData?.total ?? checkoutData?.total ?? 0)}
