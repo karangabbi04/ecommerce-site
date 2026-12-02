@@ -123,9 +123,34 @@ class OrderRepository {
             quantity: true,
             unitPrice: true,
             totalPrice: true,
+            product: {
+              select: {
+                images: {
+                  select: { url: true },
+                  take: 1,
+                },
+              },
+            },
           },
         },
       },
+    });
+  }
+
+  async attachGuestOrdersToUser(
+    db: Prisma.TransactionClient | PrismaClient,
+    email: string,
+    userId: string,
+  ) {
+    return db.order.updateMany({
+      where: {
+        userId: null,
+        customerEmail: {
+          equals: email,
+          mode: "insensitive",
+        },
+      },
+      data: { userId },
     });
   }
 
@@ -135,17 +160,45 @@ class OrderRepository {
         where: {
           razorpayOrderId: RazorId,
         },
-        include: {
-          order:true
-        },
-         omit: {
-                id: true,
-
-                razorpayPaymentId: true,
-                razorpaySignature: true,
-                status: true,
+        select: {
+          razorpayOrderId: true,
+          amount: true,
+          createdAt: true,
+          order: {
+            select: {
+              id: true,
+              orderNumber: true,
+              customerName: true,
+              customerEmail: true,
+              total: true,
+              subtotal: true,
+              tax: true,
+              shipping: true,
+              discount: true,
+              currentStatus: true,
+              paymentStatus: true,
+              createdAt: true,
+              items: {
+                select: {
+                  id: true,
+                  productName: true,
+                  quantity: true,
+                  unitPrice: true,
+                  totalPrice: true,
+                  productId: true,
+                  product: {
+                    select: {
+                      images: {
+                        select: { url: true },
+                        take: 1,
+                      },
+                    },
+                  },
+                },
+              },
             },
-        
+          },
+        },
     })
 }
 
@@ -154,6 +207,22 @@ class OrderRepository {
        where:{
         customerEmail:email
        }
+      })
+    }
+
+
+    async emailIsExist(email:string)
+    {
+      return prisma.order.findFirst({
+        where:{
+          customerEmail: {
+            equals: email,
+            mode: "insensitive",
+          }
+        },
+        select:{
+          id:true
+        }
       })
     }
 }
