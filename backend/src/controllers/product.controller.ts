@@ -106,8 +106,8 @@ const getProductBySlug = asyncHandler<{ slug: string }>(async (req, res) => {
     throw new ApiError(400, "Product slug is required");
   }
 
-  const product = await prisma.product.findUnique({
-    where: { slug },
+  const product = await prisma.product.findFirst({
+    where: { slug, status: "ACTIVE" },
     include: {
       images: true,
     },

@@ -160,7 +160,7 @@ const getProductById = async (id: string) => {
 
   const product = await productRepository.findById(id);
 
-  if (!product) {
+  if (!product || product.status !== "ACTIVE") {
     throw new ApiError(404, "Product not found");
   }
 

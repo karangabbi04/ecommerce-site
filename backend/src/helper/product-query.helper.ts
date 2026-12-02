@@ -6,7 +6,7 @@ import { PRODUCT_SORT } from "../constants/product.constants.js";
 export const buildProductWhere = (
   query: ProductQueryDto
 ): Prisma.ProductWhereInput => {
-  const where: Prisma.ProductWhereInput = {};
+  const where: Prisma.ProductWhereInput = { status: "ACTIVE" };
 
 
   if (query.category) {
