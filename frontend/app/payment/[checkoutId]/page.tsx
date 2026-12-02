@@ -204,7 +204,7 @@ export default function PaymentPage() {
             subtotal={checkout.subtotal}
             tax={checkout.tax}
             shipping={checkout.shipping}
-            discount={checkout.discount}
+            discount={Number(checkout.discountAmount ?? 0)}
             total={checkout.total}
           />
 
