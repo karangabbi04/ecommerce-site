@@ -21,6 +21,11 @@ export interface AccountOrder {
     quantity: number;
     unitPrice: number | string;
     totalPrice: number | string;
+    product: {
+      images: {
+        url: string;
+      }[];
+    };
   }[];
 }
 
@@ -33,5 +38,9 @@ export const accountService = {
   async getOrders(): Promise<AccountOrder[]> {
     const response = await api.get("/order/my-orders");
     return response.data.data;
+  },
+
+  async logout(): Promise<void> {
+    await api.post("/auth/logout");
   },
 };

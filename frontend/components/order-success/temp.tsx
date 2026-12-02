@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { motion, type Variants } from "framer-motion";
-import { CheckCircle2, Package, CreditCard, Download, ShoppingBag } from "lucide-react";
+import { CheckCircle2, Package, CreditCard, Download, ShoppingBag, UserCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import AccountSetupModal from "@/components/order-success/AccountSetupModal";
 
 type OrderSuccessProps = {
   orderId: string;
@@ -22,6 +24,9 @@ type OrderSuccessProps = {
     price: number;
   }>;
   orderDate: string;
+  // Optional — for account setup modal
+  customerEmail?: string;
+  customerName?: string;
 };
 
 // Animation variants
@@ -68,7 +73,10 @@ export default function OrderSuccessPage({
   amount,
   products,
   orderDate,
+  customerEmail,
+  customerName,
 }: OrderSuccessProps) {
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
   return (
     <div className="min-h-screen bg-linear-to-br from-green-50 via-white to-blue-50 py-8 px-4 sm:px-6 lg:px-8">
       <motion.div
@@ -408,6 +416,53 @@ export default function OrderSuccessPage({
             </Button>
           </motion.div>
         </motion.div>
+
+        {/* ---------------------------------------------------------------- */}
+        {/* 5. View Account Button */}
+        {/* ---------------------------------------------------------------- */}
+        {customerEmail && (
+          <motion.div variants={itemVariants} className="mt-2">
+            <motion.button
+              onClick={() => setAccountModalOpen(true)}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              className="w-full flex items-center justify-between gap-3 px-5 py-4 rounded-2xl
+                         bg-gradient-to-r from-indigo-50 to-purple-50
+                         border border-indigo-100 hover:border-indigo-300
+                         hover:shadow-md hover:shadow-indigo-100
+                         transition-all duration-200 group"
+            >
+              <div className="flex items-center gap-3">
+                <div className="rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 p-2 shadow-sm">
+                  <UserCircle className="h-5 w-5 text-white" />
+                </div>
+                <div className="text-left">
+                  <p className="text-sm font-semibold text-gray-800">
+                    View Account
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {customerName ? `Hi ${customerName} — ` : ""}{customerEmail}
+                  </p>
+                </div>
+              </div>
+              <motion.span
+                className="text-indigo-400 group-hover:text-indigo-600 text-lg transition-colors"
+                animate={{ x: [0, 4, 0] }}
+                transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              >
+                →
+              </motion.span>
+            </motion.button>
+          </motion.div>
+        )}
+
+        {/* Account Setup Modal */}
+        <AccountSetupModal
+          open={accountModalOpen}
+          onClose={() => setAccountModalOpen(false)}
+          email={customerEmail ?? ""}
+          customerName={customerName}
+        />
 
         {/* ---------------------------------------------------------------- */}
         {/* 5. Help Section */}
