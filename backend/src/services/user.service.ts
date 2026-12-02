@@ -21,7 +21,9 @@ import {
 import { otpService } from "./otp.service.js";
 import { OtpPurpose } from "@prisma/client";
 import { otpRepository } from "../repositories/otp.repository.js";
-import { number } from "zod";
+import { email, number } from "zod";
+import { da } from "zod/v4/locales";
+import { orderRepository } from "../repositories/order.repository.js";
 
 
 const SIGNUP_CACHE_PREFIX = "signup";
@@ -30,7 +32,7 @@ const SIGNUP_CACHE_TTL = 60 * 5;
 
 export const registerStart = async (data: RegisterUserDto) => {
 
-    const email=data.email.trim().toLowerCase();
+    const email = data.email.trim().toLowerCase();
 
         const existingUser=
             await userRepository.findByEmail(email);
@@ -289,6 +291,76 @@ export const checkAdminAccess = async (accessToken: string) => {
         message: "Admin access granted",
     };
 };
+
+
+export const registerUserAfterOder = async (data:{
+    name:string,email:string,password:string
+})=>{
+
+    const email=data.email.trim().toLowerCase();
+
+        const existingUser = await userRepository.findByEmail(email);
+
+            if(existingUser){
+
+            throw new ApiError(
+            400,
+            "User already exists"
+            );
+
+            }
+
+            const emailInOrder= await orderRepository.emailIsExist(email)
+
+            if(!emailInOrder){
+                    throw new ApiError(400,"your account is not activate please try to signup ")
+            }
+
+               const hashedPassword= await hashPassword(data.password);
+
+        
+
+                const { user, accessToken, refreshToken } = await prisma.$transaction(async (tx) => {
+
+                    const createdUser = await userRepository.create(tx, {
+                            
+                        name:data.name,
+                        email,
+                        password:hashedPassword
+                    });
+
+                    await orderRepository.attachGuestOrdersToUser(
+                        tx,
+                        email,
+                        createdUser.id,
+                    );
+
+                    const accessToken = generateAccessToken({
+                        userId: createdUser.id,
+                        email: createdUser.email,
+                        role: createdUser.role,
+                    });
+
+                    const refreshToken = generateRefreshToken({
+                        userId: createdUser.id,
+                        email: createdUser.email,
+                        role: createdUser.role,
+                    });
+
+                    const user = await userRepository.updateRefreshToken(
+                        tx,
+                        createdUser.id,
+                        refreshToken
+                    );
+
+                    return { user, accessToken, refreshToken };
+
+            });
+
+            return {user,accessToken,refreshToken};
+    
+
+}
 
 
 

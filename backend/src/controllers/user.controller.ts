@@ -4,7 +4,7 @@ import { ApiResponse } from "../utils/apiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apiError.js";
 import { prisma } from "../lib/prisma.js";
-import {checkAdminAccess} from "../services/user.service.js";
+import {checkAdminAccess, registerUserAfterOder} from "../services/user.service.js";
 import z from "zod";
 import {
   loginService,
@@ -15,6 +15,7 @@ import {
   verifyRegistrationOTP,
 } from "../services/user.service.js";
 import { registerUserSchema, userOtpValidSchema } from "../validations/user.validation.js";
+import { userRepository } from "../repositories/user.repository.js";
 
 
 
@@ -243,6 +244,43 @@ const  checkUserExist = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json(new ApiResponse(200, user, "User access verified successfully"));
 });
 
-export { registerUser, loginUser ,getCurrentUser,registerDuringCheckout,checkUserExist };
 
-// export { registerUser, loginUser ,getCurrentUser };
+const registerUserAfterOrder = asyncHandler( async (req: Request, res: Response)=>{
+
+  
+  const {email,name,password}= req.body
+
+
+        const { user, refreshToken, accessToken } = (await registerUserAfterOder({ email, name, password })) as unknown as {
+          user: unknown;
+          refreshToken: string;
+          accessToken: string;
+        };
+
+         res.cookie("refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+
+  });
+  res.cookie("accessToken", accessToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+  });
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      { user, accessToken, refreshToken },
+      "user registered successfully after order and tokens generated"
+    )
+  );
+
+})
+
+export { registerUser, loginUser ,getCurrentUser,registerDuringCheckout,checkUserExist,registerUserAfterOrder };
+
+
+
+

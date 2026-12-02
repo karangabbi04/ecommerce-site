@@ -82,7 +82,7 @@ class UserRepository {
   async createDuringCheckout(data: {
     name: string;
     email: string;
-    phone: string;
+    phone?: string;
   }) {
     return prisma.user.create({
       data: {
@@ -104,6 +104,24 @@ class UserRepository {
       },
     });
   }
+
+    async createAfterOrder(data: {
+    name: string;
+    email: string;
+    password: string;
+  }) {
+    return prisma.user.create({
+      data: {
+        name: data.name,
+        email: data.email,
+        password: data.password,
+        emailVerified: true,
+        refreshToken: "",
+      },
+      select: userSelect,
+    });
+  }
 }
+
 
 export const userRepository = new UserRepository();
