@@ -33,4 +33,25 @@ export type LoginRequest = {
 
   email:string;
   password:string;
-}
+};
+
+export type RegisterAfterOrderRequest = {
+  name: string;
+  email: string;
+  password: string;
+};
+
+export type RegisterAfterOrderResponse = {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    role: "USER" | "ADMIN";
+    emailVerified: boolean;
+    createdAt: string;
+    updatedAt: string;
+  };
+  accessToken: string;
+  refreshToken: string;
+};

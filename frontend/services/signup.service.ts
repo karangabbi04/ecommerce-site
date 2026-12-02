@@ -1,6 +1,11 @@
 import { api } from "@/lib/api";
-import { signupSchema,SignupSchema,} from "@/validations/signup.validation";
-import { LoginRequest, VerifyOtpRequest, } from "@/types/signup.types";
+import type {
+  LoginRequest,
+  RegisterAfterOrderRequest,
+  RegisterAfterOrderResponse,
+  VerifyOtpRequest,
+} from "@/types/signup.types";
+import type { SignupSchema } from "@/validations/signup.validation";
 
 
 
@@ -105,6 +110,25 @@ export const signupService = {
       return response.data.data;
     } catch (error: any) {
       throw new Error(error?.response?.data?.message || "OTP verification failed");
+    }
+  },
+
+  async registerAfterOrder(
+    payload: RegisterAfterOrderRequest,
+  ) {
+    try {
+      const response = await api.post<{ data: RegisterAfterOrderResponse }>(
+        "/auth/afterOrder",
+        payload,
+      );
+
+      if (!response.data.data) {
+        throw new Error("Account registration failed");
+      }
+      return response.data.data;
+    } catch (error: unknown) {
+     
+      throw error;
     }
   },
 };

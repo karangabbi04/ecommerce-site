@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { signupService } from "@/services/signup.service";
 import { SignupSchema} from "@/validations/signup.validation";
 import { VerifyOtpRequest } from "@/types/signup.types";
+import type { RegisterAfterOrderRequest } from "@/types/signup.types";
 
 
 
@@ -40,3 +41,12 @@ export const useverifySignup = () => {
 //   isSendingOtp: signupMutation.isPending,
 //   isVerifyingOtp: verifyMutation.isPending,
 // };
+
+
+
+export const useRegisterUserAfterOrder = () => {
+  return useMutation({
+    mutationFn: (payload: RegisterAfterOrderRequest) =>
+      signupService.registerAfterOrder(payload),
+  });
+  };
