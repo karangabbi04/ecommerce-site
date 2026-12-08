@@ -9,6 +9,7 @@ export interface ordercreateInput {
 
   guestId?:string,
   userId?:string,
+  checkoutSessionId?:string,
 
   customerName:string
   customerEmail?:string

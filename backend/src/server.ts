@@ -8,7 +8,7 @@ import { logger } from "./config/logger.js";
 import { cleanupExpiredCheckoutSessions } from "./services/checkout.service.js";
 
 const PORT = Number(process.env.PORT) || 8000;
-const CHECKOUT_CLEANUP_INTERVAL_MS = 60_000;
+const CHECKOUT_CLEANUP_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 let checkoutCleanupRunning = false;
 
 const runCheckoutCleanup = async () => {

@@ -58,6 +58,10 @@ export const createOrderService = async (
     );
   }
 
+  if (checkoutSession.status !== "ACTIVE") {
+    throw new ApiError(409, "Checkout session is no longer active.");
+  }
+
    const address = checkoutSession.address;
   if (!address) {
     throw new ApiError(
@@ -102,10 +106,10 @@ export const createOrderService = async (
       );
     }
 
-    if (product.stock < item.quantity) {
+    if (product.reserved_stock < item.quantity) {
       throw new ApiError(
         400,
-        `${product.name} is out of stock`
+        `${product.name} does not have enough reserved stock`
       );
     }
   }
@@ -158,6 +162,19 @@ export const createOrderService = async (
 
       const createOrder = await prisma.$transaction(async (tx) => {
 
+      const checkoutTransition = await tx.checkoutSession.updateMany({
+        where: {
+          id: checkoutSession.id,
+          status: "ACTIVE",
+          expiresAt: { gt: new Date() },
+        },
+        data: { status: "PAYMENT_PENDING" },
+      });
+
+      if (checkoutTransition.count !== 1) {
+        throw new ApiError(409, "Checkout session expired or is no longer active.");
+      }
+
       const counter =
         await tx.orderCounter.update({
           where: { id: 1 },
@@ -179,6 +196,7 @@ export const createOrderService = async (
             guestId:checkoutSession.guestId ?? undefined,
             
             userId:checkoutSession.userId ?? undefined,
+            checkoutSessionId: checkoutSession.id,
 
             customerName:
               address.fullName,
@@ -262,15 +280,6 @@ export const createOrderService = async (
           razorpayOrderId:
             razorpayOrder.id,
           status: "PENDING",
-        },
-      });
-
-      await tx.checkoutSession.update({
-        where: {
-          id: checkoutSession.id,
-        },
-        data: {
-          status: "PAYMENT_PENDING",
         },
       });
 

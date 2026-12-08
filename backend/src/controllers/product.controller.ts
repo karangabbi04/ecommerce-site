@@ -4,10 +4,12 @@ import { ApiError } from "../utils/apiError.js";
 import { ApiResponse } from "../utils/apiResponse.js";
 import { prisma } from "../lib/prisma.js";
 import { uploadToCloudinary } from "../utils/CloudinaryUpload.js";
+import { getCache, setCache } from "../services/cache.service.js";
 
 import { adminProductQuerySchema, productQuerySchema,productIdParamsSchema,createProductSchema, productStatusUpdateSchema } from "../validations/product-validation.js";
 
 import { productService } from "../services/product.service.js";
+import { acquireLock, releaseLock, waitForCache } from "../lib/distributedLock.js";
 
 // Create a new product
 const createProduct = asyncHandler(async (req: Request, res: Response) => {
@@ -108,9 +110,7 @@ const getProductBySlug = asyncHandler<{ slug: string }>(async (req, res) => {
 
   const product = await prisma.product.findFirst({
     where: { slug, status: "ACTIVE" },
-    include: {
-      images: true,
-    },
+    include: { images: true },
   });
 
   if (!product) {
@@ -123,10 +123,44 @@ const getProductBySlug = asyncHandler<{ slug: string }>(async (req, res) => {
 //get all products with pagination, filtering, sorting
 export const getAllProducts = asyncHandler(async (req: Request, res: Response) => {
   const query = productQuerySchema.parse(req.query);
+  const lockKey = `products:lock:${JSON.stringify(query)}`;
+  const cacheKey = `products:response:list:${JSON.stringify(query)}`;
 
-  const result = await productService.getAllProducts(query);
+  const cachedResponse = await getCache(cacheKey);
+  if (cachedResponse) {
+    res.status(cachedResponse.statusCode ?? 200).json(cachedResponse);
+    return;
+  }
 
-  res.status(200).json(new ApiResponse(200, result, "Products fetched successfully"));
+  const lockAcquired = await acquireLock(lockKey, 10); // 10 seconds TTL for the lock
+
+  if (!lockAcquired) {
+    const cachedAfterWait = await waitForCache(cacheKey);
+    if (cachedAfterWait) {
+      res.status(cachedAfterWait.statusCode ?? 200).json(cachedAfterWait);
+      return;
+    }
+  }
+
+  try {
+    if (lockAcquired) {
+      const cachedAgain = await getCache(cacheKey);
+      if (cachedAgain) {
+        res.status(cachedAgain.statusCode ?? 200).json(cachedAgain);
+        return;
+      }
+    }
+
+    const result = await productService.getAllProducts(query);
+    const response = new ApiResponse(200, result, "Products fetched successfully");
+    await setCache(cacheKey, response, 300);
+    res.status(200).json(response);
+  } finally {
+    if (lockAcquired) {
+      await releaseLock(lockKey);
+    }
+  }
+
 });
 
 

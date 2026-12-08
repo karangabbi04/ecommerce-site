@@ -12,8 +12,12 @@ export class CheckoutRepository {
       throw new Error("Method not implemented.");
   }
  
-  async findCart(userId?: string, guestId?: string) {
-    return prisma.cart.findUnique({
+  async findCart(
+    userId?: string,
+    guestId?: string,
+    db: PrismaClient | Prisma.TransactionClient = prisma,
+  ) {
+    return db.cart.findUnique({
       where: userId ? { userId } : { guestId: guestId! },
       include: {
         items: {
@@ -55,6 +59,7 @@ export class CheckoutRepository {
     shipping: number;
     tax: number;
     total: number;
+    discountAmount?: number;
     expiresAt: Date;
   }) {
     return tx.checkoutSession.create({
@@ -65,6 +70,7 @@ export class CheckoutRepository {
         shipping: data.shipping,
         tax: data.tax,
         total: data.total,
+        discountAmount: data.discountAmount ?? 0,
         expiresAt: data.expiresAt,
       },
     });

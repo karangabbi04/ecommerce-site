@@ -102,7 +102,7 @@ const createProductFromAITool = async (productData: CreateProductFromAIToolInput
   const existingProduct = await productRepository.findbyslug(baseSlug);
   const slug = existingProduct ? `${baseSlug}-${Date.now()}` : baseSlug;
 
-  return productRepository.create(prisma, {
+  const product = await productRepository.create(prisma, {
     name: productData.name,
     slug,
     description: productData.description,
@@ -116,7 +116,15 @@ const createProductFromAITool = async (productData: CreateProductFromAIToolInput
       publicId: `external:${new URL(url).hostname}`,
     })),
   });
+
+  return product;
 };
+
+
+
+
+
+
 
 const getAllProducts = async (
   query: ProductQueryDto
@@ -129,35 +137,29 @@ const getAllProducts = async (
   const orderBy = buildProductOrderBy(query.sort);
 
 
-  const [products, totalProducts] =
-    await Promise.all([
-      productRepository.findMany({
-        where,
-        orderBy,
-        include,
-        skip,
-        take,
-      }),
-
-      productRepository.count(where),
-    ]);
+  const [products, totalProducts] = await Promise.all([
+    productRepository.findMany({
+      where,
+      orderBy,
+      include,
+      skip,
+      take,
+    }),
+    productRepository.count(where),
+  ]);
 
   return {
-
     products: transformProducts(products as any),
-
     pagination: createPagination({
       page: query.page,
       limit: query.limit,
       total: totalProducts,
     }),
-
   };
 
 };
 
 const getProductById = async (id: string) => {
-
   const product = await productRepository.findById(id);
 
   if (!product || product.status !== "ACTIVE") {
@@ -176,7 +178,8 @@ const updateProductStatus = async (
     throw new ApiError(404, "Product not found");
   }
 
-  return productRepository.updateStatus(id, status);
+  const updatedProduct = await productRepository.updateStatus(id, status);
+  return updatedProduct;
 };
 
 const getallproductsforadmin = async (query: AdminProductQueryDto) => {
@@ -248,7 +251,7 @@ const updateProductPrice = async (id: string, price: number, reason:string) => {
     throw new ApiError(400, "Price must be a positive number");
   }
 
-  return prisma.$transaction(async (tx) => {
+  const updatedProduct = await prisma.$transaction(async (tx) => {
 
     const updatedProduct = await productRepository.updatePrice(tx, id, price, oldPrice);
 
@@ -266,6 +269,8 @@ const updateProductPrice = async (id: string, price: number, reason:string) => {
 
     return updatedProduct;
   });
+
+  return updatedProduct;
 };
 
 const bulkUpdateProductPrices = async (input: {
@@ -294,7 +299,7 @@ const bulkUpdateProductPrices = async (input: {
     ...(status ? { status } : {}),
   };
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const products = await tx.product.findMany({
       where,
       select: { id: true, name: true, price: true },
@@ -332,6 +337,8 @@ const bulkUpdateProductPrices = async (input: {
       })),
     };
   });
+
+  return result;
 };
 
 

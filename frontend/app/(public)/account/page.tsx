@@ -190,37 +190,37 @@ export default function AccountPage() {
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <Card>
-            <CardContent className="flex items-center gap-2 p-2 sm:gap-2.5 sm:p-3">
-              <span className="hidden xs:flex size-7 sm:size-8 shrink-0 items-center justify-center rounded-md bg-sky-100 text-sky-700">
-                <Box className="size-3.5 sm:size-4" aria-hidden="true" />
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+          <Card size="sm" className="gap-1 py-1">
+            <CardContent className="flex items-center gap-1.5 p-1.5 bg-amber-400 sm:gap-2 sm:p-2">
+              <span className="hidden xs:flex size-6 sm:size-7 shrink-0 items-center justify-center rounded-md bg-sky-100 text-sky-700">
+                <Box className="size-3 sm:size-3.5 bg-amber-500" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[11px] leading-tight text-muted-foreground sm:text-xs">Orders</p>
-                <p className="text-base leading-tight font-semibold sm:text-lg">{orders.length}</p>
+                <p className="truncate text-[10px] leading-tight text-muted-foreground sm:text-[11px]">Orders</p>
+                <p className="text-sm leading-tight font-semibold sm:text-base">{orders.length}</p>
               </div>
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="flex items-center gap-2 p-2 sm:gap-2.5 sm:p-3">
-              <span className="hidden xs:flex size-7 sm:size-8 shrink-0 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
-                <PackageCheck className="size-3.5 sm:size-4" aria-hidden="true" />
+          <Card size="sm" className="gap-1 py-1">
+            <CardContent className="flex items-center gap-1.5 p-1.5 sm:gap-2 sm:p-2">
+              <span className="hidden xs:flex size-6 sm:size-7 shrink-0 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
+                <PackageCheck className="size-3 sm:size-3.5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[11px] leading-tight text-muted-foreground sm:text-xs">Delivered</p>
-                <p className="text-base leading-tight font-semibold sm:text-lg">{deliveredOrders}</p>
+                <p className="truncate text-[10px] leading-tight text-muted-foreground sm:text-[11px]">Delivered</p>
+                <p className="text-sm leading-tight font-semibold sm:text-base">{deliveredOrders}</p>
               </div>
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="flex items-center gap-2 p-2 sm:gap-2.5 sm:p-3">
-              <span className="hidden xs:flex size-7 sm:size-8 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-700">
-                <Clock3 className="size-3.5 sm:size-4" aria-hidden="true" />
+          <Card size="sm" className="gap-1 py-1">
+            <CardContent className="flex items-center gap-1.5 p-1.5 sm:gap-2 sm:p-2">
+              <span className="hidden xs:flex size-6 sm:size-7 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-700">
+                <Clock3 className="size-3 sm:size-3.5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[11px] leading-tight text-muted-foreground sm:text-xs">Paid</p>
-                <p className="truncate text-xs leading-tight font-semibold sm:text-base">{formatPrice(paidTotal)}</p>
+                <p className="truncate text-[10px] leading-tight text-muted-foreground sm:text-[11px]">Paid</p>
+                <p className="truncate text-[11px] leading-tight font-semibold sm:text-sm">{formatPrice(paidTotal)}</p>
               </div>
             </CardContent>
           </Card>
