@@ -341,7 +341,11 @@ async function handleGenerateDescription() {
               control={form.control}
               name="images"
               label="Product Images"
-              description={isEditMode ? "Add new images or keep existing ones." : "Upload high-quality product images."}
+              description={
+                isEditMode
+                  ? "Add new images or keep existing ones. You can also paste an image here with Cmd+V or Ctrl+V."
+                  : "Upload, drag, drop, or paste product images here with Cmd+V or Ctrl+V."
+              }
               maxFiles={5}
               maxFileSize={5 * 1024 * 1024}
             />

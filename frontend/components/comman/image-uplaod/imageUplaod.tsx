@@ -149,6 +149,48 @@ export default function ImageUpload<
     [files, field, maxFiles]
   );
 
+  const handlePaste = useCallback(
+    (event: React.ClipboardEvent<HTMLDivElement>) => {
+      if (disabled) return;
+
+      const imageItem = Array.from(event.clipboardData.items).find((item) =>
+        item.type.startsWith("image/"),
+      );
+      const file = imageItem?.getAsFile();
+      if (!file) return;
+
+      event.preventDefault();
+
+      const acceptedTypes = Object.keys(accept);
+      if (!acceptedTypes.includes(file.type)) {
+        toast.error("Clipboard image is not a supported image type.");
+        return;
+      }
+
+      if (file.size > maxFileSize) {
+        toast.error(
+          `Clipboard image is too large. Maximum size is ${formatFileSize(maxFileSize)}.`,
+        );
+        return;
+      }
+
+      const remainingSlots = maxFiles - files.length;
+      if (remainingSlots <= 0) {
+        toast.error(`Maximum ${maxFiles} images allowed.`);
+        return;
+      }
+
+      const extension = file.type.split("/")[1] === "jpeg" ? "jpg" : file.type.split("/")[1];
+      const pastedFile = new File(
+        [file],
+        file.name || `pasted-image-${Date.now()}.${extension}`,
+        { type: file.type },
+      );
+      handleDrop([pastedFile]);
+    },
+    [accept, disabled, files.length, handleDrop, maxFileSize, maxFiles],
+  );
+
   const {
     getRootProps,
     getInputProps,
@@ -195,7 +237,7 @@ export default function ImageUpload<
       {label && <FormLabel>{label}</FormLabel>}
 
       <div
-        {...getRootProps()}
+        {...getRootProps({ onPaste: handlePaste, tabIndex: disabled ? -1 : 0 })}
         className={[
           "relative cursor-pointer rounded-xl border-2 border-dashed",
           "p-8 text-center transition-colors",
@@ -224,7 +266,7 @@ export default function ImageUpload<
           ) : (
             <>
               <p className="font-medium">
-                Drag & drop images here
+                Drag, drop, or paste images here
               </p>
 
             
