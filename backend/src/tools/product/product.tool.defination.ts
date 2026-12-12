@@ -4,7 +4,7 @@ export const ProductDefinitions: ToolDefinition[] = [
 	{
 		name: "create_product",
 		description:
-			"Create a store product when an admin explicitly requests it. Require the product name, description, positive price, non-negative stock, existing category name, and one to five HTTPS image URLs. Never invent product details or image URLs; ask for missing information.",
+			"Create a store product when an admin explicitly requests it. Require the product name, description, positive price, non-negative stock, existing category name, and one to five HTTPS image URLs. Use the exact Cloudinary URL supplied for an admin-attached image when available. Never invent product details or image URLs; ask for missing information.",
 		parameters: {
 			type: "OBJECT",
 			properties: {
@@ -15,7 +15,7 @@ export const ProductDefinitions: ToolDefinition[] = [
 				category: { type: "STRING", description: "Existing category name or slug." },
 				imageUrls: {
 					type: "ARRAY",
-					description: "One to five HTTPS image URLs provided by the admin.",
+					description: "One to five HTTPS image URLs provided by the admin or uploaded from their attached image.",
 					items: { type: "STRING", format: "uri" },
 				},
 				status: {

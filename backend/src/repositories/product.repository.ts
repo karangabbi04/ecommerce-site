@@ -86,15 +86,41 @@ class ProductRepository {
       where: {
         id,
       },
-      include: {
-        images: true,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        status: true,
+        description: true,
+        price: true,
+        oldPrice: true,
+        tag: true,
+        stock: true,
+        categoryId: true,
         category: {
           select: {
-            name: true,
             id: true,
+            name: true,
           },
         },
-      },
+        images: {
+          select: {
+            url: true,
+            publicId: true,
+            id: true, 
+          },
+      }
+          },
+
+      // include: {
+      //   images: true,
+      //   category: {
+      //     select: {
+      //       name: true,
+      //       id: true,
+      //     },
+      //   },
+      // },
     });
   }
  

@@ -42,10 +42,13 @@ export const productExecutor: Record<
         id: product.id,
         name: product.name,
         slug: product.slug,
+        description: product.description,
+        tag: product.tag,
         price: Number(product.price),
         stock: product.stock,
         status: product.status,
         categoryId: product.categoryId,
+        category: input.category,
         images: product.images.map((image) => image.url),
       },
     };
@@ -54,7 +57,23 @@ export const productExecutor: Record<
   get_product_details: async (args) => {
     const { id } = parse(productIdParamsSchema, args);
     const product = await productService.getProductById(id);
-    return { success: true, data: product };
+    return {
+      success: true,
+      data: {
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        description: product.description,
+        tag: product.tag,
+        price: Number(product.price),
+        oldPrice: product.oldPrice === null ? null : Number(product.oldPrice),
+        stock: product.stock,
+        status: product.status,
+        categoryId: product.categoryId,
+        category: product.category?.name ?? null,
+        images: product.images.map((image) => image.url),
+      },
+    };
   },
 
   get_all_products: async (args) => {

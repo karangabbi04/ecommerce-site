@@ -13,7 +13,20 @@ class CategoryRepository {
 
     /** find all categories */
     async findAllCategories() {
-        return prisma.category.findMany();
+        return prisma.category.findMany(
+            {
+                select: {
+                    id: true,
+                    name: true,
+                    slug: true,
+                },
+                  orderBy: {
+                     name: "asc"
+                     }
+            },
+        );
+      
+
     }
 
     /** find categories with their product counts for admin views */
