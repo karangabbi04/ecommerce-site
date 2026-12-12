@@ -2,6 +2,7 @@ import { FunctionCallingConfigMode, GoogleGenAI } from "@google/genai";
 import { ToolExecutor } from "../tools/tool.executor.js";
 import { getAllowedToolNames, getExecutorByName,getToolDefinitions } from "../tools/tool-registry.js";
 import { buildAdminAssistantPrompt } from "../prompts/admin-assistant.prompt.js";
+import type { ToolResult } from "../tools/interface.js";
 
 
 // ========================================
@@ -22,7 +23,9 @@ interface AIResponse {
   reply: string;
   actions: Array<{
     function: string;
-    args: any;
+    args: Record<string, unknown>;
+    product?: Record<string, unknown>;
+    products?: unknown[];
   }> | null;
 }
 
@@ -45,13 +48,24 @@ export class AIService {
   async processMessage(
     userMessage: string, 
     user: User, 
-    conversationHistory: ConversationMessage[] = []
+    conversationHistory: ConversationMessage[] = [],
+    uploadedImageUrl?: string,
+    onToolResult?: (
+      functionName: string,
+      args: Record<string, unknown>,
+      result: ToolResult,
+    ) => void,
   ): Promise<AIResponse> {
     console.log('\n🤖 ========== AI SERVICE START ==========');
     console.log('📩 User Message:', userMessage);
 
     const maxToolCalls = 5;
-    const actions: Array<{ function: string; args: any }> = [];
+    const actions: Array<{
+      function: string;
+      args: Record<string, unknown>;
+      product?: Record<string, unknown>;
+      products?: unknown[];
+    }> = [];
     const toolResults: Array<{
       name: string;
       args: Record<string, unknown>;
@@ -77,7 +91,14 @@ export class AIService {
           role: message.role,
           parts: [{ text: message.content }],
         })),
-        { role: "user", parts: [{ text: userMessage }] },
+        {
+          role: "user",
+          parts: [{
+            text: uploadedImageUrl
+              ? `${userMessage}\n\nThe admin attached an image. It has been uploaded to Cloudinary. Use this exact URL as an imageUrls entry if creating a product: ${uploadedImageUrl}`
+              : userMessage,
+          }],
+        },
       ];
 
       let response = await this.callGemini(contents, systemInstruction, toolDefinitions);
@@ -141,11 +162,37 @@ export class AIService {
 
           const args = functionCall.args ?? {};
           const result = await ToolExecutor.execute(functionName, args, user);
+          onToolResult?.(functionName, args, result);
           functionResponses.push({ name: functionName, response: result });
           toolResults.push({ name: functionName, args, result, executed: true });
 
           if (result.success) {
-            actions.push({ function: functionName, args });
+            const resultData = result.data;
+            const listedProducts =
+              resultData &&
+              typeof resultData === "object" &&
+              !Array.isArray(resultData) &&
+              "products" in resultData
+                ? resultData.products
+                : undefined;
+
+            actions.push({
+              function: functionName,
+              args,
+              ...((functionName === "create_product" ||
+                functionName === "get_product_details") &&
+              result.data &&
+              typeof result.data === "object" &&
+              !Array.isArray(result.data)
+                ? { product: result.data as Record<string, unknown> }
+                : {}),
+                ...((functionName === "get_all_products" ||
+                  functionName === "get_admin_products" ||
+                  functionName === "list_products") &&
+                Array.isArray(listedProducts)
+                  ? { products: listedProducts }
+                  : {}),
+            });
           }
         }
 
