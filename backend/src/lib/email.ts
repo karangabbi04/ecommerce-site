@@ -2,10 +2,6 @@
 import { OtpPurpose } from "@prisma/client";
 import { Resend } from "resend";
 
-
-
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 type SendSignupOTPEmailParams = {
   to: string;
   otp: string;
@@ -16,8 +12,19 @@ export async function sendOTPEmail({
   to,
   otp,
 }: SendSignupOTPEmailParams) {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FORM?.trim();
+
+  if (!apiKey) {
+    throw new Error("RESEND_API_KEY is missing or empty.");
+  }
+  if (!from) {
+    throw new Error("EMAIL_FORM is missing or empty.");
+  }
+
+  const resend = new Resend(apiKey);
   const { data, error } = await resend.emails.send({
-    from: process.env.EMAIL_FORM!,
+    from,
     to,
     subject: "Verify your email",
     html: `
@@ -30,15 +37,14 @@ export async function sendOTPEmail({
       </div>
     `,
   });
-   if (error) {
-    console.error("Resend email error:", error);
-    throw new Error("Failed to send OTP email");
+  if (error) {
+    throw new Error(`Resend rejected the OTP email (${error.name}): ${error.message}`);
   }
-  if(!error){
-    console.log("Email sent successfully:", data);
+  if (!data) {
+    throw new Error("Resend did not return a confirmation for the OTP email.");
   }
 
-  console.log("Email sent successfully:", data);
+  console.log("OTP email accepted by Resend:", data.id);
 
   return data;
 }

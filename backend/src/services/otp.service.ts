@@ -8,6 +8,7 @@ import { OTP_REQUEST_INTERVAL } from "../constants/otp.constants.js";
 import { prisma } from "../lib/prisma.js";
 import { ApiResponse } from "../utils/apiResponse.js";
 import { ApiError } from "../utils/apiError.js";
+import { logger } from "../config/logger.js";
 
 
 class OTPService {
@@ -71,12 +72,20 @@ async sendOTP({ email, purpose }: SendOTPInput) {
     });
 
   } catch (error) {
+    logger.error({ err: error, purpose }, "OTP email delivery failed");
 
-    await otpRepository.deleteOTPByEmail(
-      prisma,
-      normalizedEmail,
-      purpose
-    );
+    try {
+      await otpRepository.deleteOTPByEmail(
+        prisma,
+        normalizedEmail,
+        purpose
+      );
+    } catch (cleanupError) {
+      logger.error(
+        { err: cleanupError, purpose },
+        "Failed to remove OTP after email delivery failure",
+      );
+    }
 
     throw new ApiError(
       500,

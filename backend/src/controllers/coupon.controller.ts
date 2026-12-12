@@ -42,6 +42,7 @@ export const applyCoupon = asyncHandler(async (req:Request,res:Response)=>{
        res
         .status(200)
         .json(new ApiResponse(200, null, result.errorMessage));
+        return;
     }
 
      res

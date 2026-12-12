@@ -2,13 +2,15 @@ import { Request, Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apiError.js";
 import { ApiResponse } from "../utils/apiResponse.js";
-import { prisma } from "../lib/prisma.js";
 import {
     createCategory as createCategoryService,
     deleteCategory as deleteCategoryService,
     getAdminCategories as getAdminCategoriesService,
     updateCategory as updateCategoryService,
 } from "../services/category.service.js";
+import { categoryRepository } from "../repositories/category.repository.js";
+import { getCache, setCache } from "../services/cache.service.js";
+import { logger } from "../config/logger.js";
 
 
 const createCategory = asyncHandler(async (req: Request, res: Response) => {
@@ -39,9 +41,32 @@ const createCategory = asyncHandler(async (req: Request, res: Response) => {
 });
 
     const getAllCategories = asyncHandler(async (req: Request, res: Response) => {
-        const categories = await prisma.category.findMany();
 
-        res.status(200).json(new ApiResponse(200, categories, "Categories fetched successfully"));
+
+         const cacheKey = "categories:all:v1";
+        let cachedResponse: ApiResponse | null = null;
+
+        try {
+            cachedResponse = await getCache(cacheKey) as ApiResponse | null;
+        } catch (error) {
+            logger.warn({ err: error }, "All categories cache read failed");
+        }
+
+        if (cachedResponse) {
+            res.status(cachedResponse.statusCode).json(cachedResponse);
+            return;
+        }
+        const categories = await categoryRepository.findAllCategories();
+
+               const response = new ApiResponse(200, categories, "Categories fetched successfully");
+
+        try {
+            await setCache(cacheKey, response, 3600);
+        } catch (error) {
+            logger.warn({ err: error }, "All categories cache write failed");
+        }
+
+        res.status(200).json(response);
     });
 
     const getAdminCategories = asyncHandler(async (_req: Request, res: Response) => {

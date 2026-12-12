@@ -7,6 +7,7 @@ import {getallproductsforadmin, updateProductStatus,updateProductPrice,getProduc
 import { orderQuery } from "../controllers/order.controller";
 import { recentAuditLogs } from "../controllers/auditlog.controller";
 import {chatController} from "../controllers/chat.controller";
+import { upload } from "../middlewares/multer.middleware.js";
 const router =Router()
 
 router.post("/login",adminController.adminLogin)
@@ -28,7 +29,7 @@ router.get("/products/:id/history",verifyJWT,authorize("ADMIN"), getProductPrice
 
 router.get("/order-query",verifyJWT,authorize("ADMIN"),orderQuery)
 
-router.post("/ai",verifyJWT,authorize("ADMIN"),chatController.chatWithAI)
+router.post("/ai",verifyJWT,authorize("ADMIN"),upload.single("image"),chatController.chatWithAI)
 
 
 

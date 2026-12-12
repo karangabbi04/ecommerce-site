@@ -4,6 +4,9 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apiError.js";
 import { aiService } from "../services/ai.service.js";
 import { ZodError } from "zod";
+import { deleteFromCloudinary, uploadToCloudinary } from "../utils/CloudinaryUpload.js";
+
+type UploadedImage = Awaited<ReturnType<typeof uploadToCloudinary>>;
 
 interface ChatResponseBody {
   success: boolean;
@@ -11,6 +14,7 @@ interface ChatResponseBody {
     reply: string;
     actions: AIServiceResult["actions"];
     requestId: string;
+    uploadedImageUrl?: string;
   };
   error?: {
     code: string;
@@ -24,6 +28,8 @@ export interface AIServiceResult {
   actions: Array<{
     function: string;
     args: Record<string, unknown>;
+    product?: Record<string, unknown>;
+    products?: unknown[];
   }> | null;
 }
 
@@ -42,41 +48,146 @@ class ChatController {
             throw new ApiError(401, "Unauthorized request");
         }
         
-        const { message, conversationHistory } = req.body; 
+        const { message, conversationHistory } = req.body;
 
         if (!message || typeof message !== "string") {
             throw new ApiError(400, "Message is required and must be a string");
         }
 
-        if (conversationHistory !== undefined && !Array.isArray(conversationHistory)) {
+        let parsedHistory = conversationHistory;
+        if (typeof parsedHistory === "string") {
+          try {
+            parsedHistory = JSON.parse(parsedHistory);
+          } catch {
+            throw new ApiError(400, "conversationHistory must be valid JSON");
+          }
+        }
+
+        if (parsedHistory !== undefined && !Array.isArray(parsedHistory)) {
           throw new ApiError(400, "conversationHistory must be an array");
         }
 
         let timeoutId: NodeJS.Timeout | undefined;
+        let uploadedImage: UploadedImage | undefined;
+        let productCreatedWithUploadedImage = false;
+        let aiProcessing: Promise<AIServiceResult> | undefined;
+        let deferImageCleanup = false;
+        let imageCleanupAttempted = false;
+        let imageCleanupFailed = false;
+
+        const cleanupImageIfUnused = async () => {
+          if (!uploadedImage || productCreatedWithUploadedImage || imageCleanupAttempted) {
+            return;
+          }
+
+          imageCleanupAttempted = true;
+          imageCleanupFailed = !(await this.cleanupUploadedImage(uploadedImage, requestId));
+        };
 
         try {
+          uploadedImage = req.file
+            ? await uploadToCloudinary(req.file.path, "ecocraft/ai-product-images")
+            : undefined;
+
           const timeout = new Promise<never>((_, reject) => {
             timeoutId = setTimeout(
               () => reject(new Error("AI request timed out")),
               AI_TIMEOUT_MS,
             );
           });
-          const history = (conversationHistory ?? []).slice(-MAX_HISTORY_MESSAGES);
+          const history = (parsedHistory ?? []).slice(-MAX_HISTORY_MESSAGES);
+          aiProcessing = aiService.processMessage(
+            message,
+            user,
+            history,
+            uploadedImage?.url,
+            (functionName, _args, toolResult) => {
+              const productImages = (
+                toolResult.data as { images?: unknown[] } | undefined
+              )?.images;
+
+              if (
+                functionName === "create_product" &&
+                toolResult.success &&
+                uploadedImage &&
+                productImages?.includes(uploadedImage.url)
+              ) {
+                productCreatedWithUploadedImage = true;
+              }
+            },
+          );
           const result = await Promise.race([
-            aiService.processMessage(message, user, history),
+            aiProcessing,
             timeout,
           ]);
 
+          await cleanupImageIfUnused();
+          if (imageCleanupFailed) {
+            this.sendImageCleanupError(res, requestId);
+            return;
+          }
+
           res.status(200).json({
             success: true,
-            data: { ...result, requestId },
+            data: {
+              ...result,
+              ...(productCreatedWithUploadedImage && uploadedImage
+                ? { uploadedImageUrl: uploadedImage.url }
+                : {}),
+              requestId,
+            },
           });
         } catch (error) {
-          this.handleError(error, res, requestId);
+          if (
+            uploadedImage &&
+            !productCreatedWithUploadedImage &&
+            error instanceof Error &&
+            error.message.toLowerCase().includes("timed out") &&
+            aiProcessing
+          ) {
+            deferImageCleanup = true;
+            void aiProcessing.then(
+              cleanupImageIfUnused,
+              cleanupImageIfUnused,
+            );
+          } else {
+            await cleanupImageIfUnused();
+          }
+
+          if (imageCleanupFailed) {
+            console.error(`[${requestId}] AI request failed before product creation:`, error);
+            this.sendImageCleanupError(res, requestId);
+          } else {
+            this.handleError(error, res, requestId);
+          }
         } finally {
           if (timeoutId) clearTimeout(timeoutId);
+          if (!deferImageCleanup) await cleanupImageIfUnused();
         }
     })
+
+    private async cleanupUploadedImage(image: UploadedImage, requestId: string): Promise<boolean> {
+      try {
+        await deleteFromCloudinary(image.publicId);
+        return true;
+      } catch (error) {
+        console.error(
+          `[${requestId}] Failed to delete unused Cloudinary image ${image.publicId}:`,
+          error,
+        );
+        return false;
+      }
+    }
+
+    private sendImageCleanupError(res: Response, requestId: string): void {
+      this.sendError(
+        res,
+        502,
+        "IMAGE_CLEANUP_FAILED",
+        "The product was not created, but the uploaded image could not be removed from Cloudinary.",
+        requestId,
+      );
+    }
 
      private handleError(error: unknown, res: Response, requestId: string): void {
     // Full error server logs mein (debugging ke liye)
