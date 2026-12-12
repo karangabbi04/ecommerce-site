@@ -20,10 +20,11 @@ queryKey:[
 "categories"
 ],
 
-
 queryFn:
     categoryService.getAllCategory,
 
+staleTime: 60 * 60 * 1000,
+gcTime: 60 * 60 * 1000,
 
 });
 
