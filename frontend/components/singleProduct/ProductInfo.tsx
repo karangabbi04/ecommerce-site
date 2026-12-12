@@ -59,7 +59,7 @@ export default function ProductInfo({
   const discount = calculateDiscount(price, oldPrice);
 
   return (
-    <section className="flex h-fit min-w-0 flex-col rounded-2xl border border-border bg-background p-4 shadow-sm sm:rounded-[2rem] sm:p-6 lg:sticky lg:top-8 lg:p-8">
+    <section className="flex h-fit min-w-0 flex-col rounded-2xl border border-border bg-background p-4 shadow-sm sm:rounded-[2rem] sm:p-6 lg:p-8">
       {/* Top Badges */}
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <Badge>

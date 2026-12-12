@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Loader2, ShoppingCart, CreditCard } from "lucide-react";
 
@@ -7,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { useAddToCart } from "@/hooks/mutations/usecart";
-import { useCart } from "@/hooks/queries/cart";
+import { cartService } from "@/services/cart.service";
 import { useStore } from "@/store/useStore";
+import type { CartResponse } from "@/types/cart";
 
 type ProductActionsProps = {
   productId: string;
@@ -26,7 +28,11 @@ export default function ProductActions({
   const router = useRouter();
 
   const { mutate: addToCart, isPending } = useAddToCart();
-  const { data: cartData } = useCart();
+  const { data: cartData } = useQuery<CartResponse>({
+    queryKey: ["cart"],
+    queryFn: cartService.getCart,
+    enabled: false,
+  });
   const setCartOpen = useStore((s: any) => s.setCartOpen);
 
   // Check karo ki product pehle se cart mein hai ya nahi

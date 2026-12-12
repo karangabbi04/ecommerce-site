@@ -5,23 +5,31 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { Product } from "@/types/product";
 import { formatPrice } from "@/lib/format-price";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 interface ProductCardProps {
-  product: Product;
+  compact?: boolean;
+  product: {
+    id: string | number;
+    name: string;
+    description: string;
+    tag?: string;
+    price: number;
+    oldPrice?: number;
+    images?: { url: string }[];
+  };
 }
 
-function ProductCard({ product }: ProductCardProps) {
+function ProductCard({ product, compact = false }: ProductCardProps) {
   const image = product.images?.[0]?.url ?? "/images/product-placeholder.png";
 
   return (
-    <Card className="group   overflow-hidden rounded-3xl border p-0 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+    <Card className={`group overflow-hidden border p-0 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${compact ? "rounded-2xl" : "rounded-3xl"}`}>
       <Link href={`/products/${product.id}`} aria-label={product.name}>
-        <div className="relative h-33 md:min-h-76 w-full overflow-hidden bg-amber-400">
+        <div className={`relative w-full overflow-hidden bg-amber-400 ${compact ? "h-36" : "h-33 md:min-h-76"}`}>
           <Image
             src={image}
             alt={product.name}
@@ -33,24 +41,26 @@ function ProductCard({ product }: ProductCardProps) {
         </div>
       </Link>
 
-      <CardContent className="space-y-1 px-5 pb-3">
-        <Badge variant="default" className="rounded-full text-[10px] md:text-l bg-green-50 p-2 text-green-100 dark:bg-green-950 dark:text-green-300">
-          {product.tag} 
-        </Badge>
+      <CardContent className={`space-y-1 pb-3 ${compact ? "px-3" : "px-5"}`}>
+        {product.tag && (
+          <Badge variant="default" className="rounded-full text-[10px] md:text-l bg-green-50 p-2 text-green-100 dark:bg-green-950 dark:text-green-300">
+            {product.tag}
+          </Badge>
+        )}
 
         <div>
           <Link href={`/products/${product.id}`}>
-            <h3 className="line-clamp-2 text-s md:text-xl font-semibold transition-colors hover:text-primary">
+            <h3 className={`line-clamp-2 font-semibold transition-colors hover:text-primary ${compact ? "text-sm" : "text-s md:text-xl"}`}>
               {product.name}
             </h3>
           </Link>
 
-          <p className="mt-1 line-clamp-2 text-[10px] md:text-[12px] text-muted-foreground">{product.description}</p>
+          <p className={`mt-1 line-clamp-2 text-muted-foreground ${compact ? "text-[10px]" : "text-[10px] md:text-[12px]"}`}>{product.description}</p>
         </div>
 
         <div className="flex items-center justify-between">
           <div>
-            <h4 className="text-x  md:text-xl font-bold">{formatPrice(product.price)}</h4>
+            <h4 className={`font-bold ${compact ? "text-base" : "text-x md:text-xl"}`}>{formatPrice(product.price)}</h4>
 
             {product.oldPrice && (
               <p className="text-sm text-muted-foreground line-through">{formatPrice(product.oldPrice)}</p>
