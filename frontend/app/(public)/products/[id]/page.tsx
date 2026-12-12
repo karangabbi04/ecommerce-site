@@ -68,11 +68,13 @@ export default function ProductPage() {
         </div>
 
         {/* Product Section */}
-        <section className="grid gap-3  lg:bg-amber-300 lg:grid-cols-[1.05fr_0.95fr]">
-          <ProductGallery
-            images={product.images}
-            productName={product.name}
-          />
+        <section className="grid gap-3   lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="self-start lg:sticky lg:top-20">
+            <ProductGallery
+              images={product.images}
+              productName={product.name}
+            />
+          </div>
 
           <ProductInfo
             product={product}
