@@ -5,9 +5,14 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import ProductCard from "@/components/products/ProductCard";
 import { Bot, User, Minimize2, Maximize2 } from "lucide-react";
 import PromptInput from "@/components/admin/ai-assistant/prompt-input";
-import { aiAssistant, type AIConversationMessage } from "@/services/ai.service";
+import {
+  aiAssistant,
+  type AIConversationMessage,
+  type AIProductData,
+} from "@/services/ai.service";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -16,13 +21,107 @@ interface ChatMessage {
   id: number;
   role: "ai" | "user";
   content: string;
+  imageUrl?: string;
+  productCards?: ProductCardData[];
 }
+
+interface ProductCardData {
+  product: AIProductData;
+  description: string;
+}
+
+const normalizeProduct = (value: unknown): AIProductData | null => {
+  if (!value || typeof value !== "object") return null;
+
+  const product = value as Record<string, unknown>;
+  const id = product.id;
+  const name = product.name;
+  const price = Number(product.price);
+
+  if (
+    (typeof id !== "string" && typeof id !== "number") ||
+    typeof name !== "string" ||
+    !Number.isFinite(price)
+  ) {
+    return null;
+  }
+
+  const images = Array.isArray(product.images)
+    ? product.images.flatMap((image): string[] => {
+        if (typeof image === "string") return [image];
+        if (
+          image &&
+          typeof image === "object" &&
+          "url" in image &&
+          typeof image.url === "string"
+        ) {
+          return [image.url];
+        }
+        return [];
+      })
+    : [];
+  const category =
+    typeof product.category === "string"
+      ? product.category
+      : product.category &&
+          typeof product.category === "object" &&
+          "name" in product.category &&
+          typeof product.category.name === "string"
+        ? product.category.name
+        : undefined;
+
+  return {
+    id: String(id),
+    name,
+    description: typeof product.description === "string" ? product.description : "",
+    tag: typeof product.tag === "string" ? product.tag : "",
+    price,
+    oldPrice:
+      product.oldPrice == null ? null : Number(product.oldPrice),
+    stock: typeof product.stock === "number" ? product.stock : undefined,
+    status: typeof product.status === "string" ? product.status : undefined,
+    categoryId:
+      typeof product.categoryId === "string" ? product.categoryId : undefined,
+    category,
+    images,
+  };
+};
+
+const getProductCards = (
+  actions: Awaited<ReturnType<typeof aiAssistant.chatWithAdminAssistant>>["actions"],
+): ProductCardData[] =>
+  (actions ?? []).flatMap((action) => {
+    if (
+      ![
+        "create_product",
+        "get_product_details",
+        "get_all_products",
+        "get_admin_products",
+        "list_products",
+      ].includes(action.function)
+    ) {
+      return [];
+    }
+
+    const products = action.product ? [action.product] : action.products ?? [];
+
+    return products.flatMap((item) => {
+      const product = normalizeProduct(item);
+      if (!product) return [];
+
+      return [{
+        product,
+        description: String(action.args.description ?? product.description),
+      }];
+    });
+  });
 
 export default function AIChatPanel() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     { id: 1, role: "ai", content: "Hello! Main tumhara E-commerce AI Assistant hun. Aaj main tumhari kaise help kar sakta hun?" },
   ]);
   const [input, setInput] = useState("");
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -40,7 +139,9 @@ export default function AIChatPanel() {
     const userMsg: ChatMessage = { id: Date.now(), role: "user", content: message };
       const conversationHistory: AIConversationMessage[] = messages.map((item) => ({
       role: item.role === "ai" ? "model" : "user",
-      content: item.content,
+      content: item.imageUrl
+        ? `${item.content}\n\nUploaded product image URL: ${item.imageUrl}`
+        : item.content,
     }));
 
     setMessages((prev) => [...prev, userMsg]);
@@ -48,13 +149,26 @@ export default function AIChatPanel() {
     setIsTyping(true);
 
     try {
-      const response = await aiAssistant.chatWithAdminAssistant(message, conversationHistory);
+      const response = await aiAssistant.chatWithAdminAssistant(
+        message,
+        conversationHistory,
+        selectedImage ?? undefined,
+      );
       const aiMsg: ChatMessage = {
         id: Date.now() + 1,
         role: "ai",
         content: response.reply || "I couldn't generate a response.",
+        productCards: getProductCards(response.actions),
       };
-      setMessages((prev) => [...prev, aiMsg]);
+      setMessages((prev) => [
+        ...prev.map((item) =>
+          item.id === userMsg.id
+            ? { ...item, imageUrl: response.uploadedImageUrl }
+            : item,
+        ),
+        aiMsg,
+      ]);
+      setSelectedImage(null);
     } catch (error) {
       const aiMsg: ChatMessage = {
         id: Date.now() + 1,
@@ -102,9 +216,26 @@ export default function AIChatPanel() {
                 }`}
               >
                 {msg.role === "ai" ? (
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    components={{
+                  <>
+                    {msg.productCards?.map(({ product, description }) => (
+                      <div key={product.id} className="mb-3 w-full max-w-60">
+                        <ProductCard
+                          compact
+                          product={{
+                            id: product.id,
+                            name: product.name,
+                            description,
+                            tag: product.tag ?? "",
+                            price: product.price,
+                            oldPrice: product.oldPrice ?? undefined,
+                            images: product.images.map((url) => ({ url })),
+                          }}
+                        />
+                      </div>
+                    ))}
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      components={{
                       h1: ({ children }) => <h1 className="mb-3 text-lg font-bold" >{children}</h1>,
                       h2: ({ children }) => <h2 className="mb-2 mt-4 text-base font-semibold" >{children}</h2>,
                       h3: ({ children }) => <h3 className="mb-2 mt-3 text-sm font-semibold" >{children}</h3>,
@@ -128,10 +259,11 @@ export default function AIChatPanel() {
                       ),
                       pre: ({ children }) => <pre className="my-3 overflow-x-auto rounded-md bg-background/70 p-3 text-xs" >{children}</pre>,
                       code: ({ children }) => <code className="rounded bg-background/70 px-1 py-0.5 text-xs" >{children}</code>,
-                    }}
-                  >
-                    {msg.content}
-                  </ReactMarkdown>
+                      }}
+                    >
+                      {msg.content}
+                    </ReactMarkdown>
+                  </>
                 ) : (
                   msg.content
                 )}
@@ -178,6 +310,8 @@ export default function AIChatPanel() {
           onChange={setInput}
           onSubmit={handleSend}
           disabled={isTyping}
+          image={selectedImage}
+          onImageChange={setSelectedImage}
         />
         <p className="text-[10px] text-center text-muted-foreground mt-2">
           AI galtiyan kar sakta hai. Important data cross-check kar lein.
