@@ -5,13 +5,30 @@ export interface AIConversationMessage {
   content: string;
 }
 
+export interface AIProductData {
+  id: string;
+  name: string;
+  description: string;
+  tag?: string;
+  price: number;
+  oldPrice?: number | null;
+  stock?: number;
+  status?: string;
+  categoryId?: string;
+  category?: string;
+  images: string[];
+}
+
 export interface AIChatResponse {
   reply: string;
   actions: Array<{
     function: string;
     args: Record<string, unknown>;
+    product?: AIProductData;
+    products?: unknown[];
   }> | null;
   requestId: string;
+  uploadedImageUrl?: string;
 }
 
 
@@ -50,14 +67,17 @@ export const aiService = {
 
 export const  aiAssistant ={
 
-  async chatWithAdminAssistant(message: string, conversationHistory: AIConversationMessage[]): Promise<AIChatResponse> {
-    const response = await api.post(`/admin/ai`, {
-      message,
-      conversationHistory,
-    }, {
-      headers: {
-        "Content-Type": "application/json",
-      },
+  async chatWithAdminAssistant(
+    message: string,
+    conversationHistory: AIConversationMessage[],
+    image?: File,
+  ): Promise<AIChatResponse> {
+    const formData = new FormData();
+    formData.append("message", message);
+    formData.append("conversationHistory", JSON.stringify(conversationHistory));
+    if (image) formData.append("image", image);
+
+    const response = await api.post(`/admin/ai`, formData, {
       withCredentials: true,
     });
 
