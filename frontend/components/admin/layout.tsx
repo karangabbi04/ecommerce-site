@@ -142,7 +142,7 @@
 //                 </div>
 //                 {!collapsed ? (
 //                   <div>
-//                     <p className="text-sm font-semibold">VetriGlass</p>
+//                     <p className="text-sm font-semibold">bottelCraft</p>
 //                     <p className="text-xs text-zinc-400">Admin Panel</p>
 //                   </div>
 //                 ) : null}

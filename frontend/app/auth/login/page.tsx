@@ -180,7 +180,7 @@ export default function LoginPage() {
           </div>
 
           <p className="mt-4 text-sm font-semibold uppercase tracking-[0.25em] text-emerald-600">
-            VetriGlass
+            bottelCraft
           </p>
 
           <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">

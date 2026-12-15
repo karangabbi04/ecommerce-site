@@ -37,7 +37,7 @@ export function AuthCard({ children }: Props) {
             </div>
 
             <p className="text-sm font-semibold uppercase tracking-[0.25em] text-emerald-600">
-              Join VetriGlass
+              Join bottelCraft
             </p>
 
             <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">

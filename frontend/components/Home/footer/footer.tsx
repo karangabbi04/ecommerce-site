@@ -39,7 +39,7 @@ export default function Footer() {
               href="/"
               className="inline-flex items-center text-2xl font-bold tracking-tight text-white"
             >
-              VetriGlass
+              bottelCraft
             </Link>
 
             <p className="max-w-xs text-sm leading-7 text-zinc-400">
@@ -97,7 +97,7 @@ export default function Footer() {
         <div className="mt-16 flex flex-col gap-4 border-t border-zinc-800 pt-6 text-sm text-zinc-500 md:flex-row md:items-center md:justify-between">
           <p>
             © {currentYear}{" "}
-            <span className="font-medium text-zinc-300">VetriGlass</span>. All
+            <span className="font-medium text-zinc-300">bottelCraft</span>. All
             rights reserved.
           </p>
 

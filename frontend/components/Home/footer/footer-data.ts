@@ -96,10 +96,10 @@ export const socialLinks: SocialLink[] = [
 ]
 
 export const companyInfo = {
-  name: "VetriGlass",
+  name: "bottelCraft",
 
   description:
     "Transforming discarded glass into premium, sustainable products crafted for modern living.",
 
-  copyright: `© ${new Date().getFullYear()} VetriGlass. All rights reserved.`,
+  copyright: `© ${new Date().getFullYear()} bottelCraft. All rights reserved.`,
 }
