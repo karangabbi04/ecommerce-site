@@ -46,6 +46,7 @@ export function getAllowedToolNames(role: string): ToolDefinition[] {
     "compare_sales_periods",
     "get_order_status_analytics",
     "get_category_sales",
+    "get_orders_by_location",
   ];
 
   const permissions: Record<string, ToolDefinition[]> = {

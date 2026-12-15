@@ -28,7 +28,7 @@ export default function NavigationLinks() {
     <nav className="hidden items-center gap-8 lg:flex">
       {NAV_LINKS.map((item) => (
         <Link
-          key={item.href}
+          key={item.label}
           href="/products?sort=newest"
           className={clsx(
             "text-sm font-medium transition-colors",

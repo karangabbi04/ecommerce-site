@@ -185,4 +185,40 @@ export const AnalyticsDefinitions: ToolDefinition[] = [
       required: [],
     },
   },
+
+  {
+    name: "get_orders_by_location",
+    description:
+      "Rank orders by city, state, or area (postal code/pincode). Use when an admin asks which city, state, or area has the most orders. Defaults to all time and the top 10 locations. Order counts include all statuses; paid revenue only includes PAID orders. Does not expose street addresses or customer contact details.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        groupBy: {
+          type: "STRING",
+          enum: ["city", "state", "area"],
+          description: "Rank by city, state, or area. Area is grouped by postal code/pincode.",
+        },
+        period: {
+          type: "STRING",
+          enum: ["today", "yesterday", "this_week", "last_week", "this_month", "last_month", "this_year", "all_time"],
+          description: "Time period to analyze. Defaults to all_time.",
+        },
+        startDate: {
+          type: "STRING",
+          format: "date",
+          description: "Optional custom start date (YYYY-MM-DD), paired with endDate.",
+        },
+        endDate: {
+          type: "STRING",
+          format: "date",
+          description: "Optional custom end date (YYYY-MM-DD), paired with startDate.",
+        },
+        limit: {
+          type: "INTEGER",
+          description: "Maximum locations to return (1 to 50). Defaults to 10.",
+        },
+      },
+      required: ["groupBy"],
+    },
+  },
 ];

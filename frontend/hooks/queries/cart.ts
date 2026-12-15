@@ -19,9 +19,9 @@ export const useCheckoutQuery = () => {
 export const useUpdateCartQuantity = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<any, any, { itemId: string; quantity: number }>({
-    mutationFn: ({ itemId, quantity }) =>
-      cartService.updateCartItemQuantity(itemId, quantity),
+  return useMutation<any, any, { productId: string; quantity: number }>({
+    mutationFn: ({ productId, quantity }) =>
+      cartService.updateCartItemQuantity(productId, quantity),
 
     onSuccess: (updatedCart) => {
       queryClient.setQueryData(["cart"], updatedCart);

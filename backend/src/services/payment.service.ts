@@ -117,6 +117,7 @@ async function confirmPayment(
       paymentStatus: "PAID",
       status: "CONFIRMED",
       currentStatus: "CONFIRMED",
+      checkoutSessionId: null,
     },
   });
 

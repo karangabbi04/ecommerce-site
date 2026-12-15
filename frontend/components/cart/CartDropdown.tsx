@@ -47,9 +47,7 @@ export default function CartDropdown() {
     return (
       <Popover open={cartOpen} onOpenChange={setCartOpen}>
         <PopoverTrigger asChild>
-          <div>
-            <CartButton totalItems={totalItems} />
-          </div>
+          <CartButton totalItems={totalItems} />
         </PopoverTrigger>
 
         <PopoverContent
@@ -66,11 +64,7 @@ export default function CartDropdown() {
   return (
     <Sheet open={cartOpen} onOpenChange={setCartOpen}>
       <SheetTrigger asChild>
-    
-         <div>
-            <CartButton totalItems={totalItems} />
-          </div>
-      
+        <CartButton totalItems={totalItems} />
       </SheetTrigger>
 
       <SheetContent

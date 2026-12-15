@@ -44,6 +44,7 @@ export default function AccountSetupModal({
   const submitted = registerUser.isSuccess;
   const requestError =
     registerUser.error instanceof Error ? registerUser.error.message : null;
+  const accountAlreadyExists = /user already exists|already exists/i.test(requestError ?? "");
 
   /* ── Validation ───────────────────────────────────────────────────────── */
   const validate = () => {
@@ -314,7 +315,29 @@ export default function AccountSetupModal({
                   )}
                 </div>
 
-                {requestError && (
+                {accountAlreadyExists ? (
+                  <div
+                    role="alert"
+                    className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+                  >
+                    <p>
+                      An account already exists for this email. Please sign in with your existing password to access your account.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full border-amber-300 bg-white"
+                      onClick={() => {
+                        handleClose();
+                        router.push(
+                          `/auth/login?email=${encodeURIComponent(email)}` as Route,
+                        );
+                      }}
+                    >
+                      Go to login
+                    </Button>
+                  </div>
+                ) : requestError && (
                   <p role="alert" className="text-sm text-red-500">
                     {requestError}
                   </p>

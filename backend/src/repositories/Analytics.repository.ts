@@ -250,6 +250,50 @@ export class AnalyticsRepository {
 
     return result;
   }
+
+  async getOrdersByLocation(filter: {
+    startDate: Date;
+    endDate: Date;
+    groupBy: "city" | "state" | "area";
+    limit: number;
+  }) {
+    const { startDate, endDate, groupBy, limit } = filter;
+    const locationExpression =
+      groupBy === "city"
+        ? Prisma.sql`COALESCE(NULLIF(o."addressSnapshot"->>'city', ''), NULLIF(a."city", ''), 'Unknown')`
+        : groupBy === "state"
+          ? Prisma.sql`COALESCE(NULLIF(o."addressSnapshot"->>'state', ''), NULLIF(a."state", ''), 'Unknown')`
+          : Prisma.sql`COALESCE(NULLIF(o."addressSnapshot"->>'postalCode', ''), NULLIF(a."postalCode", ''), 'Unknown')`;
+
+    return prisma.$queryRaw<
+      Array<{
+        location: string;
+        orderCount: number;
+        paidOrderCount: number;
+        paidRevenue: number;
+      }>
+    >(Prisma.sql`
+      SELECT
+        ${locationExpression} AS "location",
+        COUNT(*)::int AS "orderCount",
+        COUNT(*) FILTER (
+          WHERE o."paymentStatus" = 'PAID'::"PaymentStatus"
+        )::int AS "paidOrderCount",
+        COALESCE(
+          SUM(o."total") FILTER (
+            WHERE o."paymentStatus" = 'PAID'::"PaymentStatus"
+          ),
+          0
+        )::float AS "paidRevenue"
+      FROM "Order" o
+      LEFT JOIN "Address" a ON a."id" = o."addressId"
+      WHERE o."createdAt" >= ${startDate}
+        AND o."createdAt" <= ${endDate}
+      GROUP BY "location"
+      ORDER BY "orderCount" DESC, "location" ASC
+      LIMIT ${limit}
+    `);
+  }
 }
 
 

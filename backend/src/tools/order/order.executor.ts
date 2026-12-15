@@ -2,6 +2,7 @@ import { OrderStatus } from "@prisma/client";
 import { z } from "zod";
 
 import {
+  bulkUpdateOrderStatuses,
   createOrderService,
   getFilteredOrders,
   getOrderDetailsByRazorpayId,
@@ -14,6 +15,18 @@ import type { ToolResult, User } from "../interface.js";
 
 const updateOrderStatusSchema = z.object({
   orderId: z.string().uuid(),
+  status: z.enum(OrderStatus),
+  note: z.string().trim().max(500).optional(),
+});
+
+const bulkUpdateOrderStatusSchema = z.object({
+  orderIds: z
+    .array(z.string().uuid())
+    .min(1)
+    .max(100)
+    .refine((orderIds) => new Set(orderIds).size === orderIds.length, {
+      message: "Selected order IDs must be unique.",
+    }),
   status: z.enum(OrderStatus),
   note: z.string().trim().max(500).optional(),
 });
@@ -43,6 +56,20 @@ export const orderExecutor: Record<
   string,
   (args: Record<string, unknown>, user: User) => Promise<ToolResult>
 > = {
+  bulk_update_order_status: async (args, user) => {
+    const input = bulkUpdateOrderStatusSchema.parse(args);
+    const result = await bulkUpdateOrderStatuses(input.orderIds, {
+      status: input.status,
+      note: input.note,
+      updatedBy: user.id,
+    });
+
+    return {
+      success: true,
+      message: `${result.updatedCount} order(s) updated to ${result.status}.`,
+      data: result,
+    };
+  },
  
   update_order_status: async (args, user) => {
     const input = updateOrderStatusSchema.parse(args);

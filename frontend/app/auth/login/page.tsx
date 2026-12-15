@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Route } from "next";
 import { useLogin } from "@/hooks/mutations/use-login";
 import { useAuthStore } from "@/store/auth.store";
@@ -86,6 +86,13 @@ export default function LoginPage() {
     password: "",
     rememberMe: false,
   });
+
+  useEffect(() => {
+    const email = new URLSearchParams(window.location.search).get("email");
+    if (email) {
+      setForm((prev) => ({ ...prev, email }));
+    }
+  }, []);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = event.target;

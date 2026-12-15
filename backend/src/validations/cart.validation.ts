@@ -16,9 +16,6 @@ export const addToCartSchema = z.object({
 });
 
 export const updateCartItemSchema = z.object({
-  itemId: z.coerce
-    .string({ message:"product Id Not found"}),
-
   quantity: z.coerce
     .number()
     .int()

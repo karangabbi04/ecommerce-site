@@ -83,22 +83,14 @@ export default function ProductInfo({
       </div>
 
       {/* Product Name and Quantity */}
-      <div className="mt-3 flex items-center justify-between gap-3 sm:mt-5">
-        <h1 className="min-w-0 flex-1 wrap-break-word text-2xl font-bold tracking-tight sm:text-3xl lg:text-5xl">
+      <div className="mt-3 flex flex-col gap-3 sm:mt-5">
+        <h1 className="min-w-0 wrap-break-word text-xl font-bold tracking-tight sm:text-2xl lg:text-3xl">
           {name}
         </h1>
 
-        <div className="shrink-0">
-          <h3 className="mb-1 text-xs font-medium text-muted-foreground sm:mb-2 sm:text-sm">
-            Quantity
-          </h3>
-          <QuantitySelector
-            value={Quantity}
-            onIncrease={increment}
-            onDecrease={decrement}
-            canIncrease={canIncrement}
-            canDecrease={canDecrement}
-          />
+        <div className="w-fit">
+         
+          
         </div>
       </div>
 
@@ -108,6 +100,17 @@ export default function ProductInfo({
         price={price}
         oldPrice={oldPrice}
       />
+
+      <div className="mt-3 flex items-center gap-3 sm:mt-6">
+       
+        <QuantitySelector
+            value={Quantity}
+            onIncrease={increment}
+            onDecrease={decrement}
+            canIncrease={canIncrement}
+            canDecrease={canDecrement}
+          />
+      </div>
 
       {/* Actions */}
       <ProductActions

@@ -9,9 +9,8 @@ import { BulkActionBar } from "@/components/admin/bulkActionBar";
 import { OrderFilters } from "@/components/admin/orders/orderFilter";
 import { ColumnConfig, DataTable } from "@/components/data-table/DataTable";
 import { Badge } from "@/components/ui/badge";
-import { api } from "@/lib/api";
 import { useFilteredOrders } from "@/hooks/queries/use-orders";
-import { AdminOrder } from "@/services/order.service";
+import { AdminOrder, bulkUpdateOrderStatus } from "@/services/order.service";
 
 const columns: ColumnConfig<AdminOrder>[] = [
   {
@@ -84,64 +83,16 @@ function OrdersContent() {
     if (!selectedIds.length) return;
 
     const normalizedStatus = newStatus.toUpperCase();
+    const result = await bulkUpdateOrderStatus(selectedIds, normalizedStatus);
 
-    const results = await Promise.allSettled(
-      selectedIds.map((id) =>
-        api.post("/order/updateOrderStatus", {
-          orderId: id,
-          status: normalizedStatus,
-        })
-      )
-    );
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["orders", "filters"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "orders"] }),
+      queryClient.invalidateQueries({ queryKey: ["revenue"] }),
+    ]);
 
-    const updatedOrderMap = new Map<string, Partial<AdminOrder>>();
-    const failedOrderIds: string[] = [];
-    const failureMessages: string[] = [];
-
-    results.forEach((result, index) => {
-      if (result.status === "fulfilled") {
-        const updatedOrder = result.value.data?.data ?? result.value.data ?? {};
-        if (updatedOrder?.id) {
-          updatedOrderMap.set(updatedOrder.id, updatedOrder);
-        }
-      } else {
-        failedOrderIds.push(selectedIds[index]);
-        const responseMessage = result.reason?.response?.data?.message;
-        failureMessages.push(
-          responseMessage || result.reason?.message || "Could not update an order."
-        );
-      }
-    });
-
-    queryClient.setQueriesData(
-      { queryKey: ["orders", "filters"] },
-      (previousData: any) => {
-        if (!previousData || !Array.isArray(previousData.orders)) {
-          return previousData;
-        }
-
-        const nextOrders = previousData.orders.map((order: AdminOrder) => {
-          const updatedOrder = updatedOrderMap.get(order.id);
-          if (!updatedOrder) return order;
-          return { ...order, ...updatedOrder };
-        });
-
-        return {
-          ...previousData,
-          orders: nextOrders,
-        };
-      }
-    );
-
-    const successfulCount = selectedIds.length - failedOrderIds.length;
-    if (successfulCount > 0) {
-      toast.success(`${successfulCount} order(s) updated to ${normalizedStatus}.`);
-    }
-
-    setSelectedIds(failedOrderIds);
-    if (failureMessages.length > 0) {
-      throw new Error([...new Set(failureMessages)].join(" "));
-    }
+    toast.success(`${result.updatedCount} order(s) updated to ${result.status}.`);
+    setSelectedIds([]);
   };
 
   const filters = useMemo(() => {

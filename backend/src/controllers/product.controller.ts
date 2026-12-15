@@ -123,8 +123,17 @@ const getProductBySlug = asyncHandler<{ slug: string }>(async (req, res) => {
 //get all products with pagination, filtering, sorting
 export const getAllProducts = asyncHandler(async (req: Request, res: Response) => {
   const query = productQuerySchema.parse(req.query);
-  const lockKey = `products:lock:${JSON.stringify(query)}`;
-  const cacheKey = `products:response:list:${JSON.stringify(query)}`;
+  const categoryKey = query.category
+    ? encodeURIComponent(query.category.trim().toLowerCase())
+    : "all";
+  const searchKey = query.search
+    ? encodeURIComponent(query.search.trim().toLowerCase())
+    : "all";
+  const sortKey = query.sort ?? "newest";
+  const cacheKey =
+    `products:response:v1:category:${categoryKey}:search:${searchKey}` +
+    `:page:${query.page}:limit:${query.limit}:sort:${sortKey}`;
+  const lockKey = `products:lock:${cacheKey}`;
 
   const cachedResponse = await getCache(cacheKey);
   if (cachedResponse) {
@@ -153,7 +162,7 @@ export const getAllProducts = asyncHandler(async (req: Request, res: Response) =
 
     const result = await productService.getAllProducts(query);
     const response = new ApiResponse(200, result, "Products fetched successfully");
-    await setCache(cacheKey, response, 300);
+    await setCache(cacheKey, response, 1800);
     res.status(200).json(response);
   } finally {
     if (lockAcquired) {

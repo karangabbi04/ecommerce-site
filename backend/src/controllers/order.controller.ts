@@ -1,10 +1,24 @@
 import { Request,Response } from "express";
+import { OrderStatus } from "@prisma/client";
+import { z } from "zod";
 import { ApiResponse } from "../utils/apiResponse.js";
 import { ApiError } from "../utils/apiError.js";
 import { asyncHandler } from "../utils/asyncHandler";
-import { createOrderService , CreateOrderDto,getOrderDetailsByRazorpayId, updateOrderStatus,getFilteredOrders, getOrdersForUser } from "../services/order.service.js";
+import { bulkUpdateOrderStatuses, createOrderService , CreateOrderDto,getOrderDetailsByRazorpayId, updateOrderStatus,getFilteredOrders, getOrdersForUser } from "../services/order.service.js";
 import { UpdateOrderStatusRequest } from "../types/order.types.js";
 import { orderRepository } from "../repositories/order.repository.js";
+
+const bulkUpdateOrderStatusSchema = z.object({
+  orderIds: z
+    .array(z.string().uuid())
+    .min(1)
+    .max(100)
+    .refine((orderIds) => new Set(orderIds).size === orderIds.length, {
+      message: "Selected order IDs must be unique.",
+    }),
+  status: z.enum(OrderStatus),
+  note: z.string().trim().max(500).optional(),
+});
 
 
 
@@ -65,6 +79,27 @@ export const updateStatus = asyncHandler(async (req: Request, res: Response) => 
   }
 
   res.status(200).json(new ApiResponse(200, order, "Order status updated"));
+});
+
+export const bulkUpdateStatus = asyncHandler(async (req: Request, res: Response) => {
+  const parsedBody = bulkUpdateOrderStatusSchema.safeParse(req.body);
+  if (!parsedBody.success) {
+    throw new ApiError(400, parsedBody.error.issues[0]?.message ?? "Invalid bulk status update.");
+  }
+
+  if (!req.user) {
+    throw new ApiError(401, "Authentication required");
+  }
+
+  const result = await bulkUpdateOrderStatuses(parsedBody.data.orderIds, {
+    status: parsedBody.data.status,
+    note: parsedBody.data.note,
+    updatedBy: req.user.id,
+  });
+
+  res.status(200).json(
+    new ApiResponse(200, result, `${result.updatedCount} order(s) updated successfully`),
+  );
 });
 
 

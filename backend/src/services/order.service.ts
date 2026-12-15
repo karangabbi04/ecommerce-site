@@ -353,6 +353,69 @@ export const updateOrderStatus = async (orderId:string,data:UpdateOrderStatusReq
 
 }
 
+export const bulkUpdateOrderStatuses = async (
+  orderIds: string[],
+  data: UpdateOrderStatusRequest,
+) => {
+  return prisma.$transaction(async (tx) => {
+    const orders = await tx.order.findMany({
+      where: { id: { in: orderIds } },
+      select: { id: true, orderNumber: true, currentStatus: true },
+    });
+
+    if (orders.length !== orderIds.length) {
+      throw new ApiError(404, "One or more selected orders were not found.");
+    }
+
+    const invalidTransitions = orders.filter(
+      (order) => !VALID_TRANSITIONS[order.currentStatus].includes(data.status),
+    );
+
+    if (invalidTransitions.length > 0) {
+      const details = invalidTransitions
+        .slice(0, 5)
+        .map((order) => `${order.orderNumber}: ${order.currentStatus} -> ${data.status}`)
+        .join(", ");
+      const remainingCount = invalidTransitions.length - 5;
+      throw new ApiError(
+        409,
+        `Bulk update cancelled. These order status transitions are not allowed: ${details}${
+          remainingCount > 0 ? `, and ${remainingCount} more` : ""
+        }.`,
+      );
+    }
+
+    for (const order of orders) {
+      const updateResult = await tx.order.updateMany({
+        where: { id: order.id, currentStatus: order.currentStatus },
+        data: { currentStatus: data.status },
+      });
+
+      if (updateResult.count !== 1) {
+        throw new ApiError(
+          409,
+          `Order ${order.id} changed during the bulk update. Refresh the orders and try again.`,
+        );
+      }
+
+      await tx.orderTimeline.create({
+        data: {
+          orderId: order.id,
+          status: data.status,
+          note: data.note || `Status updated to ${data.status}`,
+          updatedBy: data.updatedBy || "SYSTEM",
+        },
+      });
+    }
+
+    return {
+      updatedCount: orders.length,
+      orderIds: orders.map((order) => order.id),
+      status: data.status,
+    };
+  });
+};
+
 
 export const getFilteredOrders = async (queryParams: any) => {
 

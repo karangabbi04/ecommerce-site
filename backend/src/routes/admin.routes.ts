@@ -4,7 +4,7 @@ import { verifyJWT } from "../middlewares/verifyJWT.middleware";
 import { authorize } from "../middlewares/authorize.middleware";
 import { createCategory, deleteCategory, getAdminCategories, updateCategory } from "../controllers/category.controller";
 import {getallproductsforadmin, updateProductStatus,updateProductPrice,getProductPriceHistory} from "../controllers/product.controller";
-import { orderQuery } from "../controllers/order.controller";
+import { bulkUpdateStatus, orderQuery } from "../controllers/order.controller";
 import { recentAuditLogs } from "../controllers/auditlog.controller";
 import {chatController} from "../controllers/chat.controller";
 import { upload } from "../middlewares/multer.middleware.js";
@@ -28,6 +28,7 @@ router.patch("/products/:id/price",verifyJWT,authorize("ADMIN"), updateProductPr
 router.get("/products/:id/history",verifyJWT,authorize("ADMIN"), getProductPriceHistory);
 
 router.get("/order-query",verifyJWT,authorize("ADMIN"),orderQuery)
+router.patch("/orders/bulk-status",verifyJWT,authorize("ADMIN"),bulkUpdateStatus)
 
 router.post("/ai",verifyJWT,authorize("ADMIN"),upload.single("image"),chatController.chatWithAI)
 

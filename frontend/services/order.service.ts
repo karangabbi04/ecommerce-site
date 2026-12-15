@@ -1,4 +1,5 @@
 import {api} from "@/lib/api";
+import { isAxiosError } from "axios";
 
 export const createOrder = async (
   checkoutSessionId: string
@@ -25,6 +26,36 @@ export interface AdminOrder {
   paymentStatus: string;
   createdAt: string;
 }
+
+export interface BulkOrderStatusResult {
+  updatedCount: number;
+  orderIds: string[];
+  status: string;
+}
+
+export const bulkUpdateOrderStatus = async (
+  orderIds: string[],
+  status: string,
+): Promise<BulkOrderStatusResult> => {
+  try {
+    const response = await api.patch("/admin/orders/bulk-status", {
+      orderIds,
+      status,
+    });
+    const result = response.data?.data;
+
+    if (!result || typeof result.updatedCount !== "number") {
+      throw new Error("Invalid response from server");
+    }
+
+    return result;
+  } catch (error) {
+    if (isAxiosError<{ message?: string }>(error)) {
+      throw new Error(error.response?.data?.message ?? error.message);
+    }
+    throw error;
+  }
+};
 
 export const getAllOrders = async (): Promise<AdminOrder[]> => {
   const response = await api.get("/admin/orders/all");

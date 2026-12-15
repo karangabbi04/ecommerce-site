@@ -62,15 +62,11 @@ class ProductRepository {
 
   async findMany(args: Prisma.ProductFindManyArgs) {
     return prisma.product.findMany({
-      where:{
-        status: 'ACTIVE'
-      },
+      where: args.where,
       skip: args.skip,
       take: args.take,
       orderBy: args.orderBy,
-      include:{
-        images: true,
-      }
+      include: args.include,
     });
   }
 

@@ -60,6 +60,20 @@ const categorySalesSchema = z.object({
   endDate:   dateStringSchema.optional(),
 });
 
+const ordersByLocationSchema = z.object({
+  groupBy: z.enum(["city", "state", "area"]),
+  period: ANALYTICS_PERIOD.optional(),
+  startDate: z.iso.date().optional(),
+  endDate: z.iso.date().optional(),
+  limit: z.number().int().min(1).max(50).optional().default(10),
+}).refine(
+  (query) => Boolean(query.startDate) === Boolean(query.endDate),
+  { message: "startDate and endDate must be provided together" },
+).refine(
+  (query) => !query.startDate || !query.endDate || query.startDate <= query.endDate,
+  { message: "startDate must be on or before endDate" },
+);
+
 // ─── Helper ───────────────────────────────────────────────────────────────────
 
 const parse = <T>(schema: z.ZodType<T>, args: Record<string, unknown>): T =>
@@ -311,6 +325,16 @@ export const analyticsExecutor: Record<
   get_category_sales: async (args) => {
     const input = parse(categorySalesSchema, args);
     const data  = await analyticsService.getCategorySales(input);
+
+    return {
+      success: true,
+      data,
+    };
+  },
+
+  get_orders_by_location: async (args) => {
+    const input = parse(ordersByLocationSchema, args);
+    const data = await analyticsService.getOrdersByLocation(input);
 
     return {
       success: true,

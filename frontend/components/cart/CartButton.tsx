@@ -9,9 +9,11 @@ interface CartButtonProps {
 
 export default function CartButton({
   totalItems,
-}: CartButtonProps) {
+  ...buttonProps
+}: CartButtonProps & Omit<React.ComponentProps<typeof Button>, "children">) {
   return (
     <Button
+      {...buttonProps}
       variant="outline"
       size="icon"
       className="relative h-11 w-11 rounded-full border-zinc-200 bg-white/80 backdrop-blur-xl transition-all duration-300 hover:scale-105 hover:bg-white"

@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { isAxiosError } from "axios";
 import type {
   LoginRequest,
   RegisterAfterOrderRequest,
@@ -127,8 +128,11 @@ export const signupService = {
       }
       return response.data.data;
     } catch (error: unknown) {
-     
-      throw error;
+      if (isAxiosError<{ message?: string }>(error)) {
+        throw new Error(error.response?.data?.message || "Account registration failed");
+      }
+
+      throw error instanceof Error ? error : new Error("Account registration failed");
     }
   },
 };

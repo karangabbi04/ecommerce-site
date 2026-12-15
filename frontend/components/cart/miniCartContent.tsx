@@ -16,12 +16,14 @@ import { useRemoveCartItem } from "@/hooks/mutations/usecart";
 
 import type { CartItem } from "@/types/cart";
 import { Route } from "next";
+import { normalizeCartResponse } from "@/services/cart.service";
 
 export default function MiniCartContent() {
   const {
     data: cartData,
     isLoading,
   } = useCart();
+  const normalizedCart = cartData ? normalizeCartResponse(cartData) : undefined;
 
   const router = useRouter()
 
@@ -34,22 +36,22 @@ export default function MiniCartContent() {
     useRemoveCartItem();
 
   const totalItems =
-    cartData?.totalItems ?? 0;
+    normalizedCart?.totalItems ?? 0;
 
   const cartItems =
-    cartData?.items ?? [];
+    normalizedCart?.items ?? [];
 
   const checkoutId =
-    cartData?.cart?.guestId ??
-    cartData?.cart?.userId ??
+    normalizedCart?.cart?.guestId ??
+    normalizedCart?.cart?.userId ??
     "";
 
   const handleQuantityChange = (
-    itemId: string,
+    productId: string,
     quantity: number
   ) => {
     updateCartQuantity.mutate({
-      itemId,
+      productId,
       quantity,
     });
   };
@@ -90,7 +92,7 @@ export default function MiniCartContent() {
               {cartItems.map((item: CartItem) => {
                 const loading =
                   updateCartQuantity.isPending &&
-                  updateCartQuantity.variables?.itemId === item.id;
+                  updateCartQuantity.variables?.productId === item.product.id;
 
                 return (
                   <CartItemCard
@@ -99,13 +101,13 @@ export default function MiniCartContent() {
                     loading={loading}
                     onIncrease={() =>
                       handleQuantityChange(
-                        item.id,
+                        item.product.id,
                         Math.min(item.quantity + 1, item.product.stock)
                       )
                     }
                     onDecrease={() =>
                       handleQuantityChange(
-                        item.id,
+                        item.product.id,
                         Math.max(item.quantity - 1, 1)
                       )
                     }
@@ -117,7 +119,7 @@ export default function MiniCartContent() {
           </ScrollArea>
 
           <CartFooter
-            subtotal={cartData?.subtotal ?? 0}
+            subtotal={normalizedCart?.subtotal ?? 0}
             totalItems={totalItems}
             checkoutId={checkoutId}
             oncheckout={handelCheckoutButton}

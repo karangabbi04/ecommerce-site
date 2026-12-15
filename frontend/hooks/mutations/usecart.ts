@@ -25,8 +25,8 @@ export const useUpdateCartItemQuantity =() =>{
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn:({itemId,quantity}:{itemId:string,quantity:number})=>{
-            return cartService.updateCartItemQuantity(itemId,quantity)
+        mutationFn:({productId,quantity}:{productId:string,quantity:number})=>{
+            return cartService.updateCartItemQuantity(productId,quantity)
         },
          onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["cart"] });

@@ -502,6 +502,47 @@ export const adminService =  new AdminService()
       categories: withShare,
     };
   }
+
+  async getOrdersByLocation(query: {
+    groupBy: "city" | "state" | "area";
+    period?: AnalyticsPeriod;
+    startDate?: string;
+    endDate?: string;
+    limit?: number;
+  }) {
+    let range: PeriodRange;
+    if (query.startDate && query.endDate) {
+      range = {
+        startDate: new Date(`${query.startDate}T00:00:00.000Z`),
+        endDate: new Date(`${query.endDate}T23:59:59.999Z`),
+        label: "Custom Range",
+      };
+    } else {
+      range = resolvePeriodToRange(query.period ?? "all_time");
+    }
+
+    const locations = await analyticsRepository.getOrdersByLocation({
+      startDate: range.startDate,
+      endDate: range.endDate,
+      groupBy: query.groupBy,
+      limit: Math.min(Math.max(query.limit ?? 10, 1), 50),
+    });
+
+    const rankedLocations = locations.map((location, index) => ({
+      rank: index + 1,
+      ...location,
+    }));
+
+    return {
+      period: range.label,
+      groupBy: query.groupBy,
+      rankedBy: "orderCount",
+      limit: Math.min(Math.max(query.limit ?? 10, 1), 50),
+      topLocation: rankedLocations[0] ?? null,
+      locations: rankedLocations,
+      note: "Order counts include all statuses. Area grouping uses postal code/pincode, not street address. Paid revenue includes paid orders only.",
+    };
+  }
 }
 
 export const analyticsService = new AnalyticsService();
