@@ -6,7 +6,6 @@ import {KPICard} from '@/components/admin/dashboard/KPI-card/KPICard'
 import { KPIGrid } from '@/components/admin/dashboard/KPI-card/KPIGrid'
 import { QuickActionCard } from '@/components/admin/dashboard/QuickAction/quick-action-card'
 import { QuickActions } from '@/components/admin/dashboard/QuickAction/quick-actions'
-import SalesGoalCard from '@/components/admin/dashboard/salesGoal/sale-goal'
 import {RecentActivity} from '@/components/admin/dashboard/recentActivity/recent-activity'
 import OrderStatusCard from '../../../components/admin/dashboard/orderStatus/orderStatus'
 import TopSellingProduct from '@/components/admin/dashboard/topSelling/top-sellingProduct'
@@ -128,10 +127,6 @@ function Page() {
               loading={isKpiLoading}
             />
           ))}
-          {/* Mobile only: compact Monthly Goal as 4th KPI card */}
-          <div className="sm:hidden">
-            <SalesGoalCard goal={500000} currentSales={263460} compact />
-          </div>
           {isKpiError && (
             <p role="alert" className="col-span-full px-2 text-sm text-destructive">
               Dashboard KPI data could not be loaded.
@@ -139,7 +134,7 @@ function Page() {
           )}
         </KPIGrid>
 
-        <div className="mt-3 bg-green-600 w-full min-w-0">
+        <div className="mt-3  w-full min-w-0">
           <AnalyticsCard />
         </div>
 
@@ -148,41 +143,24 @@ function Page() {
           <OrderStatusCard orderStatusData={ordersData ?? []} />
         </div>
 
-        {/* Product table — hidden on mobile */}
-        <div className="mt-3 hidden w-full min-w-0 sm:block">
-          <DataTable
-            data={mockProducts}
-            columns={columns}
-            isSelectable={true}
-            // selectedRowIds={selectedIds}
-            // onSelectionChange={setSelectedIds}
-            // getRowId={(row) => row.id}
-          />
-        </div>
+         <div className="h-fit w-full">
+        <RecentActivity
+          activities={recentActivity}
+          isLoading={isActivityLoading}
+          hasError={hasActivityError}
+        />
+      </div>
       </div>
     </div>
 
     {/* right side */}
-    <aside className="grid h-fit w-full min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 xl:flex xl:w-[340px] xl:shrink-0 xl:flex-col">
-      {/* Hidden on mobile — shown above chart on mobile instead */}
-      <div className="hidden w-full xl:block">
-        <SalesGoalCard goal={500000} currentSales={263460} />
-      </div>
-
+    <aside className="grid h-fit w-full min-w-0 grid-cols-1 gap-2 xl:flex xl:w-[340px] xl:shrink-0 xl:flex-col">
       <div className="hidden w-full xl:block">
         <OrderStatusCard orderStatusData={ordersData ?? []} />
       </div>
 
       <div className="w-full">
         <QuickActions />
-      </div>
-
-      <div className="h-fit w-full">
-        <RecentActivity
-          activities={recentActivity}
-          isLoading={isActivityLoading}
-          hasError={hasActivityError}
-        />
       </div>
     </aside>
   </main>

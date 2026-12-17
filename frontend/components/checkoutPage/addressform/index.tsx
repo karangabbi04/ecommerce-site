@@ -148,9 +148,9 @@ export default function AddressForm({
         noValidate
         className="rounded-xl border bg-white p-4 shadow-sm sm:sticky sm:top-6 sm:rounded-2xl sm:p-6 [&_label]:text-xs sm:[&_label]:text-sm [&_.space-y-2]:space-y-1 sm:[&_.space-y-2]:space-y-2"
       >
-        <div className="mb-4 flex items-center justify-between gap-2 sm:mb-6">
-          <div>
-            <h2 className="text-lg font-semibold sm:text-xl">
+        <div className="mb-4 flex items-start justify-between gap-2 sm:mb-6">
+          <div className="min-w-0">
+            <h2 className="whitespace-nowrap text-base font-semibold sm:text-xl">
               Delivery Address
             </h2>
 
@@ -161,6 +161,7 @@ export default function AddressForm({
 
           <CurrentLocationButton
             setValue={form.setValue}
+            className="-mt-1 h-8 shrink-0 px-2 text-xs sm:h-10 sm:px-4 sm:text-sm"
           />
         </div>
 

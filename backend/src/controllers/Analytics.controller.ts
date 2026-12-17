@@ -4,6 +4,18 @@ import { ApiResponse } from "../utils/apiResponse";
 import { asyncHandler } from "../utils/asyncHandler";
 import { adminService } from "../services/Analytics.service";
 import {  analyticsService } from "../services/Analytics.service";
+import { z } from "zod";
+
+const paymentFinancialSummaryQuerySchema = z.object({
+  startDate: z.iso.date().optional(),
+  endDate: z.iso.date().optional(),
+}).refine(
+  (query) => Boolean(query.startDate) === Boolean(query.endDate),
+  { message: "startDate and endDate must be provided together." },
+).refine(
+  (query) => !query.startDate || !query.endDate || query.startDate <= query.endDate,
+  { message: "startDate must be on or before endDate." },
+);
 
 
 
@@ -76,6 +88,21 @@ import {  analyticsService } from "../services/Analytics.service";
       
       res.status(200).json(new ApiResponse(200, revenue, "fetch all revanue  succesfully  "));
 
+  })
+
+  paymentFinancialSummary = asyncHandler(async (req: Request, res: Response) => {
+    const parsedQuery = paymentFinancialSummaryQuerySchema.safeParse(req.query);
+    if (!parsedQuery.success) {
+      throw new ApiError(
+        400,
+        parsedQuery.error.issues[0]?.message ?? "Invalid payment summary date range.",
+      );
+    }
+
+    const summary = await analyticsService.getPaymentFinancialSummary(parsedQuery.data);
+    res.status(200).json(
+      new ApiResponse(200, summary, "Payment financial summary fetched successfully."),
+    );
   })
 
  }

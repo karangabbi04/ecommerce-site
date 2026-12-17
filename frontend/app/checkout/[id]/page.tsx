@@ -276,7 +276,7 @@ const handelOtpSend = async (email:string )=>{
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-6 py-8">
+      <div className="mx-auto max-w-7xl px-4 py-4">
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="order-2 space-y-6 lg:order-1 lg:col-span-2">
             <AddressForm

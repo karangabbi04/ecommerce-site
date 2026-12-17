@@ -14,10 +14,12 @@ import { applyCurrentLocation } from "@/utils/addressForm.utils";
 
 interface CurrentLocationButtonProps {
   setValue: UseFormSetValue<CheckoutFormValues>;
+  className?: string;
 }
 
 export default function CurrentLocationButton({
   setValue,
+  className,
 }: CurrentLocationButtonProps) {
   const locationMutation = usecurrentlocation();
 
@@ -79,8 +81,9 @@ export default function CurrentLocationButton({
       variant="outline"
       onClick={handleUseCurrentLocation}
       disabled={locationMutation.isPending}
+      className={className}
     >
-      <MapPinned className="mr-2 h-4 w-4" />
+      <MapPinned className="mr-1.5 h-4 w-4 sm:mr-2" />
 
       {locationMutation.isPending
         ? "Detecting..."

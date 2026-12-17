@@ -88,18 +88,18 @@ const STATUS_STYLES: Record<
 
 export default function OrderStatusCard({ orderStatusData }: OrderStatusCardProps) {
   return (
-    <section className="rounded-3xl p-3 sm:p-4">
+    <section className="rounded-3xl p-1 sm:p-4">
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="text-lg font-bold text-foreground sm:text-xl">Order Status</h2>
-          <p className="text-sm text-slate-400">Monitor order activity</p>
+
         </div>
       </div>
 
       {orderStatusData.length === 0 ? (
         <p className="text-sm text-slate-400">No order status data available.</p>
       ) : (
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide xl:grid xl:grid-cols-2 xl:overflow-visible">
           {orderStatusData.map(({ status, count }) => {
             const style = STATUS_STYLES[status] ?? STATUS_STYLES.PENDING;
             const Icon = style.icon;
@@ -108,7 +108,7 @@ export default function OrderStatusCard({ orderStatusData }: OrderStatusCardProp
             return (
               <div
                 key={status}
-                className={`relative flex-shrink-0 overflow-hidden rounded-xl border p-2.5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl w-[110px] sm:w-[130px] ${style.border} ${style.hover}`}
+                className={`relative w-[110px] flex-shrink-0 overflow-hidden rounded-xl border p-2.5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-[130px] xl:w-full xl:min-w-0 ${style.border} ${style.hover}`}
               >
                 <div
                   className="mb-2 flex size-7 items-center justify-center rounded-full"

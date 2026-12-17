@@ -8,10 +8,7 @@ export const PRODUCT_CATEGORIES = [
 ] as const;
 
 export const SORT_OPTIONS = [
-  {
-    label: "Featured",
-    value: "featured",
-  },
+ 
   {
     label: "Price : Low to High",
     value: "price_asc",

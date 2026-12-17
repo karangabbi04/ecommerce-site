@@ -77,7 +77,7 @@ export function RecentActivity({ activities, isLoading = false, hasError = false
         </div>
 
         <Button variant="ghost" size="sm" asChild>
-          <Link href="/" className="flex items-center gap-1 text-xs sm:text-sm">
+          <Link href="/dashboard/auditlog" className="flex items-center gap-1 text-xs sm:text-sm">
             View All
             <ArrowRight className="ml-1 h-3 w-3 sm:ml-2 sm:h-4 sm:w-4" />
           </Link>

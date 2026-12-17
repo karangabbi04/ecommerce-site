@@ -3,7 +3,7 @@ import { adminRepository, analyticsRepository } from "../repositories/Analytics.
 import { ApiError } from "../utils/apiError";
 import { comparePassword } from "../utils/password";
 import { otpService } from "./otp.service";
-import { OtpPurpose, } from "@prisma/client";
+import { OtpPurpose, Prisma } from "@prisma/client";
 import { redisService } from "./redis.service";
 import { TempAuthUser } from "../types/user.types";
 import { generateAccessToken, generateRefreshToken } from "../utils/token";
@@ -325,6 +325,36 @@ export const adminService =  new AdminService()
 
 
  class AnalyticsService {
+
+   async getPaymentFinancialSummary(query: {
+     startDate?: string;
+     endDate?: string;
+   }) {
+     const range = query.startDate && query.endDate
+       ? {
+           startDate: new Date(`${query.startDate}T00:00:00.000Z`),
+           endDate: new Date(`${query.endDate}T23:59:59.999Z`),
+           label: "Custom Range",
+         }
+       : resolvePeriodToRange("all_time");
+
+     const summary = await analyticsRepository.getPaymentFinancialSummary(range);
+     const roundMoney = (value: Prisma.Decimal) =>
+       Number(value.toDecimalPlaces(2).toString());
+
+     return {
+       period: range.label,
+       currency: "INR",
+       startDate: range.startDate,
+       endDate: range.endDate,
+       grossSales: roundMoney(summary.grossSales),
+       gstCollected: roundMoney(summary.gstCollected),
+       gatewayFee: roundMoney(summary.gatewayFee),
+       netRevenue: roundMoney(summary.netRevenue),
+       paidOrders: summary.paidOrders,
+       successfulPayments: summary.successfulPayments,
+     };
+   }
 
   async revenue(query: {
     period?: Period;

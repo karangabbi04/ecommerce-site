@@ -6,7 +6,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
   Menu,
-  MapPin,
   LogIn,
   LogOut,
   UserRound,
@@ -103,17 +102,6 @@ export default function MobileMenu() {
         </SheetHeader>
 
         <div className="mt-8 space-y-6">
-
-          <Button
-            variant="outline"
-            className="w-full justify-start"
-          >
-            <MapPin className="mr-2 h-4 w-4" />
-
-            Ludhiana, PB
-
-          </Button>
-
           <nav className="space-y-2">
 
             {links.map((item) => {

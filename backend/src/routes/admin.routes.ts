@@ -17,6 +17,7 @@ router.get("/orders-count",verifyJWT,authorize("ADMIN"),adminController.orderInf
 router.get("/orders/all",verifyJWT,authorize("ADMIN"),adminController.allOrders)
 router.get("/audit-logs",verifyJWT,authorize("ADMIN"),recentAuditLogs)
 router.get("/revenue",verifyJWT,authorize("ADMIN"),adminController.revenueDetail)
+router.get("/payment-financial-summary",adminController.paymentFinancialSummary)
 
 router.post("/add-category",verifyJWT,authorize("ADMIN"),createCategory)
 router.get("/categories",getAdminCategories);

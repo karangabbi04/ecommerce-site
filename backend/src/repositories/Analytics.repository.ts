@@ -219,6 +219,43 @@ export class AnalyticsRepository {
     return result[0] ?? { totalRevenue: 0, orderCount: 0, avgOrderValue: 0 };
   }
 
+  async getPaymentFinancialSummary(range: PeriodRange) {
+    const result = await prisma.$queryRaw<
+      Array<{
+        grossSales: Prisma.Decimal;
+        gstCollected: Prisma.Decimal;
+        gatewayFee: Prisma.Decimal;
+        netRevenue: Prisma.Decimal;
+        paidOrders: number;
+        successfulPayments: number;
+      }>
+    >`
+      SELECT
+        COALESCE(SUM(o."subtotal" + o."tax"), 0)::numeric AS "grossSales",
+        COALESCE(SUM(o."tax"), 0)::numeric AS "gstCollected",
+        COALESCE(SUM(p."gatewayfee"), 0)::numeric AS "gatewayFee",
+        COALESCE(SUM(p."netsettlement"), 0)::numeric AS "netRevenue",
+        COUNT(DISTINCT o."id")::int AS "paidOrders",
+        COUNT(p."id")::int AS "successfulPayments"
+      FROM "Order" o
+      LEFT JOIN "Payment" p
+        ON p."orderId" = o."id"
+        AND p."status" = 'SUCCESS'::"PaymentRecordStatus"
+      WHERE o."paymentStatus" = 'PAID'::"PaymentStatus"
+        AND o."createdAt" >= ${range.startDate}
+        AND o."createdAt" <= ${range.endDate}
+    `;
+
+    return result[0] ?? {
+      grossSales: new Prisma.Decimal(0),
+      gstCollected: new Prisma.Decimal(0),
+      gatewayFee: new Prisma.Decimal(0),
+      netRevenue: new Prisma.Decimal(0),
+      paidOrders: 0,
+      successfulPayments: 0,
+    };
+  }
+
   // ─── Category-wise Sales ─────────────────────────────────────────────────
   async getCategorySales(filter: { startDate: Date; endDate: Date }) {
     const { startDate, endDate } = filter;

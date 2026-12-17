@@ -6,11 +6,9 @@ import {
   LayoutDashboard,
   Package,
   Layers,
-  Boxes,
   ShoppingCart,
   CreditCard,
   Users,
-  MessageSquare,
   Activity,
   Settings,
   LogOut,
@@ -69,7 +67,6 @@ export function AppSidebar() {
       items: [
         { title: "Products", href: "/dashboard/products", icon: Package },
         { title: "Categories", href: "/dashboard/categories", icon: Layers },
-        { title: "Inventory", href: "/dashboard/inventory", icon: Boxes },
       ]
     },
     {
@@ -80,10 +77,9 @@ export function AppSidebar() {
       ]
     },
     {
-      group: "Customers & Feedback",
+      group: "Customers",
       items: [
         { title: "Customers", href: "/dashboard/customers", icon: Users },
-        { title: "Reviews", href: "/dashboard/reviews", icon: MessageSquare },
       ]
     },
     {

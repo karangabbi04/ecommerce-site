@@ -103,10 +103,6 @@ export default function AccountPage() {
   const profileQuery = useAccountProfile();
   const ordersQuery = useOrdersForUser();
   const orders = ordersQuery.data ?? [];
-  const deliveredOrders = orders.filter((order: { currentStatus: string; }) => order.currentStatus === "DELIVERED").length;
-  const paidTotal = orders
-    .filter((order: { paymentStatus: string; }) => order.paymentStatus === "PAID")
-    .reduce((total: number, order: { total: number | string; }) => total + Number(order.total), 0);
   const displayName = profileQuery.data?.name || "Customer";
   const initials = displayName
     .split(/\s+/)
@@ -159,8 +155,8 @@ export default function AccountPage() {
         </Button>
       </header>
 
-      <section className="grid gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)]">
-        <Card>
+      <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+        <Card className="min-w-0 self-start lg:order-2 lg:sticky lg:top-24">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <UserRound className="size-4 text-primary" aria-hidden="true" /> Account information
@@ -190,90 +186,71 @@ export default function AccountPage() {
           </CardContent>
         </Card>
 
-        {/* <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-          <Card size="sm" className="min-w-0 gap-0 rounded-lg py-1 shadow-none">
-            <CardContent className="flex min-w-0 flex-col items-center gap-0.5 p-1">
-              <p className="text-[9px] leading-tight text-muted-foreground sm:text-[10px]">Orders</p>
-              <p className="text-xs leading-tight font-semibold">{orders.length}</p>
-            </CardContent>
-          </Card>
-          <Card size="sm" className="min-w-0 gap-0 rounded-lg py-1 shadow-none">
-            <CardContent className="flex min-w-0 flex-col items-center gap-0.5 p-1">
-              <p className="text-[9px] leading-tight text-muted-foreground sm:text-[10px]">Delivered</p>
-              <p className="text-xs leading-tight font-semibold">{deliveredOrders}</p>
-            </CardContent>
-          </Card>
-          <Card size="sm" className="min-w-0 gap-0 rounded-lg py-1 shadow-none">
-            <CardContent className="flex min-w-0 flex-col items-center gap-0.5 p-1">
-              <p className="text-[9px] leading-tight text-muted-foreground sm:text-[10px]">Paid</p>
-              <p className="truncate text-[10px] leading-tight font-semibold sm:text-xs">{formatPrice(paidTotal)}</p>
-            </CardContent>
-          </Card>
-        </div> */}
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">Your orders</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Order status, payment, items, and totals.</p>
-          </div>
-          <Badge variant="outline">{orders.length} orders</Badge>
-        </div>
-
-        {ordersQuery.isError ? (
-          <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-8 text-center text-sm text-destructive">
-            Could not load your orders. Refresh the page to try again.
-          </div>
-        ) : orders.length ? (
-          <>
-            {/* Mobile: compact card list */}
-            <div className="md:hidden rounded-md border bg-white shadow-sm divide-y overflow-hidden">
-              {orders.map((order: AccountOrder) => (
-                <div key={order.id} className="flex items-center gap-3 px-4 py-3">
-                  <OrderItemThumbnail
-                    src={order.items[0]?.product.images[0]?.url}
-                    name={order.items[0]?.productName ?? "Order item"}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{order.orderNumber}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(order.createdAt).toLocaleDateString()}
-                    </p>
-                    {order.items[0] && (
-                      <p className="truncate text-xs text-muted-foreground">
-                        {order.items[0].productName} × {order.items[0].quantity}
-                      </p>
-                    )}
-                  </div>
-                  <Badge variant={statusVariant(order.currentStatus)} className="shrink-0 text-xs">
-                    {order.currentStatus.replaceAll("_", " ")}
-                  </Badge>
-                  <span className="shrink-0 text-sm font-semibold whitespace-nowrap">
-                    {formatPrice(order.total)}
-                  </span>
-                </div>
-              ))}
+        <section className="min-w-0 space-y-4 lg:order-1">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold">Your orders</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Order status, payment, items, and totals.</p>
             </div>
-            {/* Desktop: full table */}
-            <div className="hidden md:block">
-              <DataTable data={orders} columns={columns} getRowId={(order) => order.id} scrollable />
-            </div>
-          </>
-        ) : (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
-              <ShoppingBag className="size-8 text-muted-foreground" aria-hidden="true" />
-              <div>
-                <p className="font-medium">No orders yet</p>
-                <p className="mt-1 text-sm text-muted-foreground">Your placed orders will show up here.</p>
+            <Badge variant="outline" className="shrink-0">{orders.length} orders</Badge>
+          </div>
+
+          <div className="max-h-[65vh] min-w-0 overflow-y-auto overscroll-contain">
+            {ordersQuery.isError ? (
+              <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-8 text-center text-sm text-destructive">
+                Could not load your orders. Refresh the page to try again.
               </div>
-              <Button asChild size="sm">
-                <Link href="/products">Browse products</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+            ) : orders.length ? (
+              <>
+                {/* Mobile: compact card list */}
+                <div className="divide-y overflow-hidden rounded-md border bg-white shadow-sm md:hidden">
+                  {orders.map((order: AccountOrder) => (
+                    <div key={order.id} className="flex items-center gap-3 px-4 py-3">
+                      <OrderItemThumbnail
+                        src={order.items[0]?.product.images[0]?.url}
+                        name={order.items[0]?.productName ?? "Order item"}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{order.orderNumber}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(order.createdAt).toLocaleDateString()}
+                        </p>
+                        {order.items[0] && (
+                          <p className="truncate text-xs text-muted-foreground">
+                            {order.items[0].productName} × {order.items[0].quantity}
+                          </p>
+                        )}
+                      </div>
+                      <Badge variant={statusVariant(order.currentStatus)} className="shrink-0 text-xs">
+                        {order.currentStatus.replaceAll("_", " ")}
+                      </Badge>
+                      <span className="shrink-0 whitespace-nowrap text-sm font-semibold">
+                        {formatPrice(order.total)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {/* Desktop: full table */}
+                <div className="hidden md:block">
+                  <DataTable data={orders} columns={columns} getRowId={(order) => order.id} />
+                </div>
+              </>
+            ) : (
+              <Card>
+                <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
+                  <ShoppingBag className="size-8 text-muted-foreground" aria-hidden="true" />
+                  <div>
+                    <p className="font-medium">No orders yet</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Your placed orders will show up here.</p>
+                  </div>
+                  <Button asChild size="sm">
+                    <Link href="/products">Browse products</Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </section>
       </section>
     </main>
   );

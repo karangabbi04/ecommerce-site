@@ -277,6 +277,9 @@ export const createOrderService = async (
           orderId: order.id,
           gateway: "RAZORPAY",
           amount: pricing.total,
+          gatewayfee: 0,
+          gatewaytax: 0,
+          netsettlement: 0,
           razorpayOrderId:
             razorpayOrder.id,
           status: "PENDING",

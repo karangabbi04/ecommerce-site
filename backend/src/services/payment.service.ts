@@ -23,8 +23,23 @@ async function confirmPayment(
     orderId: string;
     razorpayPaymentId: string;
     razorpaySignature?: string;
+    gatewayfee?: Prisma.Decimal;
+    gatewaytax?: Prisma.Decimal;
+    netsettlement?: Prisma.Decimal;
   },
 ) {
+  const hasSettlementDetails =
+    input.gatewayfee !== undefined &&
+    input.gatewaytax !== undefined &&
+    input.netsettlement !== undefined;
+  const settlementData = hasSettlementDetails
+    ? {
+        gatewayfee: input.gatewayfee,
+        gatewaytax: input.gatewaytax,
+        netsettlement: input.netsettlement,
+      }
+    : {};
+
   const payment = await tx.payment.findUnique({
     where: { id: input.paymentId },
     select: { status: true },
@@ -33,7 +48,15 @@ async function confirmPayment(
   if (!payment) {
     throw new ApiError(404, "Payment not found");
   }
-  if (payment.status === "SUCCESS") return;
+  if (payment.status === "SUCCESS") {
+    if (hasSettlementDetails) {
+      await tx.payment.update({
+        where: { id: input.paymentId },
+        data: settlementData,
+      });
+    }
+    return;
+  }
 
   const order = await tx.order.findUnique({
     where: { id: input.orderId },
@@ -52,6 +75,7 @@ async function confirmPayment(
     data: {
       status: "SUCCESS",
       razorpayPaymentId: input.razorpayPaymentId,
+      ...settlementData,
       ...(input.razorpaySignature
         ? { razorpaySignature: input.razorpaySignature }
         : {}),
@@ -63,7 +87,15 @@ async function confirmPayment(
       where: { id: input.paymentId },
       select: { status: true },
     });
-    if (latestPayment?.status === "SUCCESS") return;
+    if (latestPayment?.status === "SUCCESS") {
+      if (hasSettlementDetails) {
+        await tx.payment.update({
+          where: { id: input.paymentId },
+          data: settlementData,
+        });
+      }
+      return;
+    }
     throw new ApiError(409, "Payment has already been finalized");
   }
 
@@ -227,11 +259,26 @@ if(!payment){
         throw new ApiError(400,"Payment not found");
 }
 
+const amountPaise = paymentData.amount;
+const feePaise = paymentData.fee;
+const taxPaise = paymentData.tax;
+const hasSettlementDetails =
+  Number.isSafeInteger(amountPaise) &&
+  Number.isSafeInteger(feePaise) &&
+  Number.isSafeInteger(taxPaise);
+
 await prisma.$transaction((tx) =>
   confirmPayment(tx, {
     paymentId: payment.id,
     orderId: payment.orderId,
     razorpayPaymentId: paymentData.id,
+    ...(hasSettlementDetails
+      ? {
+          gatewayfee: new Prisma.Decimal(feePaise).div(100),
+          gatewaytax: new Prisma.Decimal(taxPaise).div(100),
+          netsettlement: new Prisma.Decimal(amountPaise - feePaise - taxPaise).div(100),
+        }
+      : {}),
   }),
 );
 };

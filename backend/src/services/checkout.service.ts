@@ -23,6 +23,38 @@ type CheckoutInput = {
   guestId?: string;
 };
 
+async function addCheckoutItemImages<T extends { items: Array<{ productId: string }> }>(
+  checkout: T,
+) {
+  const productIds = [...new Set(checkout.items.map((item) => item.productId))];
+  const products = await prisma.product.findMany({
+    where: { id: { in: productIds } },
+    select: {
+      id: true,
+      imageUrl: true,
+      images: {
+        select: { url: true },
+        orderBy: { createdAt: "asc" },
+        take: 1,
+      },
+    },
+  });
+  const imageByProductId = new Map(
+    products.map((product) => [
+      product.id,
+      product.images[0]?.url ?? product.imageUrl ?? null,
+    ]),
+  );
+
+  return {
+    ...checkout,
+    items: checkout.items.map((item) => ({
+      ...item,
+      image: imageByProductId.get(item.productId) ?? null,
+    })),
+  };
+}
+
 async function expireCheckoutSession(
   tx: Prisma.TransactionClient,
   checkoutId: string,
@@ -314,7 +346,7 @@ export const createCheckoutSession = async (
     }
   );
 
-  return session;
+  return addCheckoutItemImages(session);
 };
 
 export const fetchCheckoutSession = async (
@@ -355,10 +387,12 @@ export const fetchCheckoutSession = async (
           prisma,
           checkout.id,
         );
-        if (latestCheckout?.status === "PAID") return latestCheckout;
+        if (latestCheckout?.status === "PAID") {
+          return addCheckoutItemImages(latestCheckout);
+        }
       }
     } else if (checkout.status === "PAID") {
-      return checkout;
+      return addCheckoutItemImages(checkout);
     }
 
     throw new ApiError(
@@ -367,7 +401,7 @@ export const fetchCheckoutSession = async (
     );
   }
 
-  return checkout;
+  return addCheckoutItemImages(checkout);
 
 };
 
